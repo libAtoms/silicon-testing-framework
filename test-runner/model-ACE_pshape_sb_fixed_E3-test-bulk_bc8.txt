@@ -1,0 +1,51 @@
+Model ACE_pshape_sb_fixed_E3, Test bulk_bc8
+Test run at 2026-10-08 17:41
+
+model file: ../../models/ACE_pshape_sb_fixed_E3/model.py
+============================================================
+# ace-jax model for the silicon testing framework (py3 port): /storage/eng/essswb/projects/ace-jax/runs/accuracy_cost/pace_shape/md10_sb_fixed_E3/model.npz
+import jax
+jax.config.update("jax_enable_x64", True)
+from ace_jax.calc.point import ACECalculator
+calculator = ACECalculator("/storage/eng/essswb/projects/ace-jax/runs/accuracy_cost/pace_shape/md10_sb_fixed_E3/model.npz", skin=0.0)
+no_checkpoint = True
+name = "ACE_pshape_sb_fixed_E3"
+============================================================
+test file: ../../tests/bulk_bc8/test.py
+============================================================
+# This script defines a test case which computes one or more physical
+# properties with a given model
+#
+# INPUTS:
+#   model.calculator -- an ase.calculator.Calculator instance
+#     this script can assume the calculator is checkpointed.
+#
+# OUTPUTS:
+#   properties -- dictionary of key/value pairs corresponding
+#     to physical quantities computed by this test
+
+# standard ASE structure generation routines
+import ase.io, os
+
+import lattice_cubic
+
+# the current model
+import model
+
+v0 = 17.0
+
+# set up the a
+bulk = ase.io.read(os.path.join(os.path.dirname(__file__),"bc8.extxyz"))
+cell_factor = (len(bulk)*v0/bulk.get_volume())**(1.0/3.0)
+bulk.set_cell(bulk.get_cell()*cell_factor, scale_atoms=True)
+
+(E_vs_V) = lattice_cubic.do_lattice(bulk, elastic=False)
+
+a0 = bulk.cell[0,0] # save lattice constant after relaxation
+
+# dictionary of computed properties - this is output of this test, to
+#   be compared with other models
+properties = {'bc8_a0': a0, 'bc8_E_vs_V': E_vs_V }
+============================================================
+relax_atoms_cell using method lbfgs_precon
+symmetry.prep got symmetry group number 206 , international (Hermann-Mauguin) Ia-3 , Hall -I 2b 2c 3

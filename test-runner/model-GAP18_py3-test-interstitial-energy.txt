@@ -1,5 +1,5 @@
 Model GAP18_py3, Test interstitial-energy
-Test run at 2026-10-08 17:15
+Test run at 2026-10-08 17:34
 
 model file: ../../models/GAP18_py3/model.py
 ============================================================
@@ -11,7 +11,9 @@ if os.path.exists(os.path.join(_d, 'gp_iter6_sparse9k.xml.sparseX.GAP_2017_6_17_
     os.system('cd %s && bunzip2 -k gp_iter6_sparse9k.xml.sparseX.GAP_2017_6_17_60_4_3_56_1651.bz2' % _d)
 _cwd = os.getcwd(); os.chdir(_d)
 try:
-    calculator = Potential(init_args='Potential xml_label="GAP_2017_6_17_60_4_3_56_165"', param_filename='gp_iter6_sparse9k.xml')
+    # quippy-ase takes the string as args_str (init_args= falls into **kwargs and is ignored); the
+    # label selects the file's one Potential element, Sum(IP Glue, IP GAP) -- GAP-18 with its glue
+    calculator = Potential(args_str='Potential xml_label="GAP_2017_6_17_60_4_3_56_165"', param_filename='gp_iter6_sparse9k.xml')
 finally:
     os.chdir(_cwd)
 no_checkpoint = True
@@ -149,9 +151,9 @@ properties = {'tetrahedral_interstitial_energy':
                 dumbbell_interstitial_energy(bulk)}
 ============================================================
 relax_atoms_cell using method lbfgs_precon
-PreconLBFGS:   0  17:15:56    -1305.415044       0.0000       0.0065
+PreconLBFGS:   0  17:34:35    -1305.415044       0.0000       0.0065
 INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = np.True_
-PreconLBFGS:   1  17:15:57    -1305.421038       0.0000       0.0000
+PreconLBFGS:   1  17:34:36    -1305.421038       0.0000       0.0000
 217
 Lattice="16.38289693740854 5.994928886406354e-15 5.887927330038874e-15 5.994928886406354e-15 16.38289693740854 6.0859620068171865e-15 5.887927330038874e-15 6.0859620068171865e-15 16.38289693740854" Properties=species:S:1:pos:R:3 pbc="T T T"
 Si       0.00000000      -0.00000000       0.00000000
@@ -371,96 +373,96 @@ Si      15.01765553      12.28717270      15.01765553
 Si      10.92193129      13.65241411      13.65241411
 Si      12.28717270      15.01765553      15.01765553
 Si       0.00100000       0.00200000       2.72300000
-PreconLBFGS:   0  17:16:06   -35405.365254       1.2031
+PreconLBFGS:   0  17:34:44   -35405.365254       1.2031
 INFO:ase.utils.linesearcharmijo:a1 = 0.370, suff_dec = np.True_
-PreconLBFGS:   1  17:16:20   -35405.634060       0.6747
+PreconLBFGS:   1  17:34:57   -35405.634060       0.6747
 INFO:ase.utils.linesearcharmijo:a1 = 0.474, suff_dec = np.True_
-PreconLBFGS:   2  17:16:29   -35405.795253       0.3953
+PreconLBFGS:   2  17:35:06   -35405.795253       0.3953
 INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
-PreconLBFGS:   3  17:16:38   -35405.863361       0.0750
+PreconLBFGS:   3  17:35:15   -35405.863361       0.0750
 INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
-PreconLBFGS:   4  17:16:47   -35405.867751       0.0559
+PreconLBFGS:   4  17:35:24   -35405.867751       0.0559
 INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
-PreconLBFGS:   5  17:16:57   -35405.872046       0.0207
+PreconLBFGS:   5  17:35:33   -35405.872046       0.0207
 INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
-PreconLBFGS:   6  17:17:06   -35405.872307       0.0106
+PreconLBFGS:   6  17:35:41   -35405.872307       0.0106
 INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
-PreconLBFGS:   7  17:17:15   -35405.872397       0.0049
+PreconLBFGS:   7  17:35:50   -35405.872397       0.0049
 INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
-PreconLBFGS:   8  17:17:24   -35405.872442       0.0049
+PreconLBFGS:   8  17:35:58   -35405.872442       0.0049
 INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
-PreconLBFGS:   9  17:17:33   -35405.872466       0.0054
+PreconLBFGS:   9  17:36:07   -35405.872466       0.0054
 INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
-PreconLBFGS:  10  17:17:42   -35405.872473       0.0058
+PreconLBFGS:  10  17:36:16   -35405.872473       0.0058
 INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
-PreconLBFGS:  11  17:17:51   -35405.872483       0.0066
+PreconLBFGS:  11  17:36:24   -35405.872483       0.0066
 INFO:ase.utils.linesearcharmijo:a1 = 0.445, suff_dec = True
-PreconLBFGS:  12  17:18:00   -35405.872501       0.0081
+PreconLBFGS:  12  17:36:33   -35405.872501       0.0081
 INFO:ase.utils.linesearcharmijo:a1 = 0.097, suff_dec = True
-PreconLBFGS:  13  17:18:09   -35405.872537       0.0108
+PreconLBFGS:  13  17:36:42   -35405.872537       0.0108
 INFO:ase.utils.linesearcharmijo:a1 = 0.000, suff_dec = True
-PreconLBFGS:  14  17:18:18   -35405.872607       0.0158
+PreconLBFGS:  14  17:36:50   -35405.872607       0.0158
 INFO:ase.utils.linesearcharmijo:a1 = 0.158, suff_dec = True
-PreconLBFGS:  15  17:18:27   -35405.872714       0.0240
+PreconLBFGS:  15  17:36:59   -35405.872714       0.0240
 INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = False
 INFO:ase.utils.linesearcharmijo:a1 = 0.360, suff_dec = True
-PreconLBFGS:  16  17:18:40   -35405.872719       0.0257
+PreconLBFGS:  16  17:37:12   -35405.872719       0.0257
 ERROR:ase.utils.linesearcharmijo:Passed direction which is not downhill. Aborting...: 8.238972e-06
 /storage/eng/essswb/venvs/si-tests/lib/python3.12/site-packages/ase/optimize/precon/lbfgs.py:344: UserWarning: Armijo linesearch failed, resetting Hessian and trying again
   warnings.warn(
-PreconLBFGS:  17  17:18:49   -35405.872719       0.0257
+PreconLBFGS:  17  17:37:20   -35405.872719       0.0257
 INFO:ase.utils.linesearcharmijo:a1 = 0.009, suff_dec = True
-PreconLBFGS:  18  17:18:58   -35405.872729       0.0257
+PreconLBFGS:  18  17:37:29   -35405.872729       0.0257
 INFO:ase.utils.linesearcharmijo:a1 = 0.011, suff_dec = True
-PreconLBFGS:  19  17:19:07   -35405.872748       0.0257
+PreconLBFGS:  19  17:37:38   -35405.872748       0.0257
 INFO:ase.utils.linesearcharmijo:a1 = 0.020, suff_dec = True
-PreconLBFGS:  20  17:19:15   -35405.872785       0.0257
+PreconLBFGS:  20  17:37:46   -35405.872785       0.0257
 INFO:ase.utils.linesearcharmijo:a1 = 0.036, suff_dec = True
-PreconLBFGS:  21  17:19:24   -35405.872859       0.0258
+PreconLBFGS:  21  17:37:55   -35405.872859       0.0258
 INFO:ase.utils.linesearcharmijo:a1 = 0.067, suff_dec = True
-PreconLBFGS:  22  17:19:33   -35405.873002       0.0260
+PreconLBFGS:  22  17:38:04   -35405.873002       0.0260
 INFO:ase.utils.linesearcharmijo:a1 = 0.133, suff_dec = True
-PreconLBFGS:  23  17:19:42   -35405.873271       0.0264
+PreconLBFGS:  23  17:38:12   -35405.873271       0.0264
 INFO:ase.utils.linesearcharmijo:a1 = 0.289, suff_dec = True
-PreconLBFGS:  24  17:19:51   -35405.873735       0.0272
+PreconLBFGS:  24  17:38:21   -35405.873735       0.0272
 INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
-PreconLBFGS:  25  17:20:00   -35405.874377       0.0280
+PreconLBFGS:  25  17:38:29   -35405.874377       0.0280
 INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
-PreconLBFGS:  26  17:20:09   -35405.874518       0.0285
+PreconLBFGS:  26  17:38:38   -35405.874518       0.0285
 INFO:ase.utils.linesearcharmijo:a1 = 0.061, suff_dec = True
-PreconLBFGS:  27  17:20:18   -35405.874794       0.0289
+PreconLBFGS:  27  17:38:47   -35405.874794       0.0289
 INFO:ase.utils.linesearcharmijo:a1 = 0.062, suff_dec = True
-PreconLBFGS:  28  17:20:27   -35405.875320       0.0283
+PreconLBFGS:  28  17:38:55   -35405.875320       0.0283
 INFO:ase.utils.linesearcharmijo:a1 = 0.211, suff_dec = True
-PreconLBFGS:  29  17:20:36   -35405.876156       0.0308
+PreconLBFGS:  29  17:39:04   -35405.876156       0.0308
 INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
-PreconLBFGS:  30  17:20:45   -35405.876641       0.0638
+PreconLBFGS:  30  17:39:12   -35405.876641       0.0638
 INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
-PreconLBFGS:  31  17:20:54   -35405.877189       0.0504
+PreconLBFGS:  31  17:39:21   -35405.877189       0.0504
 INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
-PreconLBFGS:  32  17:21:02   -35405.878356       0.0580
+PreconLBFGS:  32  17:39:30   -35405.878356       0.0580
 INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
-PreconLBFGS:  33  17:21:11   -35405.879755       0.0783
+PreconLBFGS:  33  17:39:38   -35405.879755       0.0783
 INFO:ase.utils.linesearcharmijo:a1 = 0.300, suff_dec = np.True_
-PreconLBFGS:  34  17:21:20   -35405.881884       0.0956
+PreconLBFGS:  34  17:39:47   -35405.881884       0.0956
 INFO:ase.utils.linesearcharmijo:a1 = 0.237, suff_dec = np.True_
-PreconLBFGS:  35  17:21:29   -35405.883827       0.0890
+PreconLBFGS:  35  17:39:55   -35405.883827       0.0890
 INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
-PreconLBFGS:  36  17:21:38   -35405.886569       0.0921
+PreconLBFGS:  36  17:40:04   -35405.886569       0.0921
 INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
-PreconLBFGS:  37  17:21:47   -35405.891294       0.0541
+PreconLBFGS:  37  17:40:14   -35405.891294       0.0541
 INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
-PreconLBFGS:  38  17:21:56   -35405.899299       0.0357
+PreconLBFGS:  38  17:40:25   -35405.899299       0.0357
 INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
-PreconLBFGS:  39  17:22:05   -35405.900136       0.0247
+PreconLBFGS:  39  17:40:36   -35405.900136       0.0247
 INFO:ase.utils.linesearcharmijo:a1 = 1.595, suff_dec = True
-PreconLBFGS:  40  17:22:13   -35405.900717       0.0473
+PreconLBFGS:  40  17:40:46   -35405.900717       0.0473
 INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
-PreconLBFGS:  41  17:22:22   -35405.900968       0.0106
+PreconLBFGS:  41  17:40:57   -35405.900968       0.0106
 INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
-PreconLBFGS:  42  17:22:30   -35405.901051       0.0034
+PreconLBFGS:  42  17:41:08   -35405.901051       0.0034
 INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
-PreconLBFGS:  43  17:22:39   -35405.901082       0.0025
+PreconLBFGS:  43  17:41:18   -35405.901082       0.0025
 217
 Lattice="16.38289693740854 5.994928886406354e-15 5.887927330038874e-15 5.994928886406354e-15 16.38289693740854 6.0859620068171865e-15 5.887927330038874e-15 6.0859620068171865e-15 16.38289693740854" Properties=species:S:1:pos:R:3 pbc="T T T"
 Si       0.01358661      -0.01389168      -0.02232492
@@ -903,16 +905,4 @@ Si       1.93074292      -1.11471494      24.43489739        1        1        1
 Si      -1.93074292      -1.11471494      22.07022990        1        1        1
 Si      -1.93074292      -1.11471494      24.43489739        1        1        1
 Si       1.93074292       1.11471494      12.21744869        1        1        0
-Traceback (most recent call last):
-  File "/home/eng/essswb/silicon-testing-framework/test-runner/run-model-test.py", line 112, in <module>
-    import test  # import and run the current test
-    ^^^^^^^^^^^
-  File "/home/eng/essswb/silicon-testing-framework/test-runner/model-GAP18_py3-test-interstitial-energy/../../tests/interstitial-energy/test.py", line 126, in <module>
-    hexagonal_interstitial_energy(bulk),
-    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/eng/essswb/silicon-testing-framework/test-runner/model-GAP18_py3-test-interstitial-energy/../../tests/interstitial-energy/test.py", line 111, in hexagonal_interstitial_energy
-    int_struct = relax_atoms(int_struct, tol=tol, traj_file="model-"+model.name+"-test-interstitial-hexagonal.opt.xyz", method='cg_n')
-                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/eng/essswb/silicon-testing-framework/test-runner/model-GAP18_py3-test-interstitial-energy/../../share/utilities.py", line 44, in relax_atoms
-    from quippy import Minim
-ImportError: cannot import name 'Minim' from 'quippy' (/storage/eng/essswb/venvs/si-tests/lib/python3.12/site-packages/quippy/__init__.py)
+PreconLBFGS:   0  17:41:24   -35405.131686       1.7363

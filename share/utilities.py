@@ -262,10 +262,8 @@ def phonons(model,bulk,supercell,dx,mesh=None,points=None,n_points=50):
     sets_of_forces = []
     
     for s in phonon.supercells_with_displacements:      # py3 port: phonopy >= 2 properties
-        at = Atoms(cell=s.get_cell(),
-                       symbols=s.get_chemical_symbols(),
-                       scaled_positions=s.get_scaled_positions(),
-                       pbc=3*[True])
+        at = Atoms(cell=s.cell, symbols=s.symbols,          # py3 port: PhonopyAtoms properties
+                   scaled_positions=s.scaled_positions, pbc=3*[True])
         at.calc = model.calculator
         sets_of_forces.append(at.get_forces())
 
