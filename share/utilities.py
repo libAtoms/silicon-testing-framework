@@ -303,6 +303,7 @@ def phonons(model,bulk,supercell,dx,mesh=None,points=None,n_points=50):
         phonon.run_band_structure(bands, with_eigenvectors=True, is_band_connection=False)
         _b = phonon.get_band_structure_dict()
         band_q_points, band_distances, band_frequencies = _b['qpoints'], _b['distances'], _b['frequencies']
+        band_eigvecs = _b['eigenvectors']
         
         band_distance_max = np.max(band_distances)
         band_distances = [(_b / band_distance_max).tolist() for _b in band_distances]
