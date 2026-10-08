@@ -41,8 +41,9 @@ def relax_atoms(atoms, tol=1e-3, method='lbfgs_precon', max_steps=1000, traj_fil
             from ase.optimize import LBFGS
             opt = LBFGS(atoms, **kwargs)
         elif method == 'cg_n':
-            from quippy import Minim
-            opt = Minim(atoms, relax_positions=True, relax_cell=False, method='cg_n')
+            # py3 port: quippy's Minim is gone from quippy-ase; the same minimum by plain L-BFGS
+            from ase.optimize.precon.lbfgs import PreconLBFGS
+            opt = PreconLBFGS(atoms, precon=None, **kwargs)
         else:
             from ase.optimize.precon.precon import Exp
             from ase.optimize.precon.lbfgs import PreconLBFGS
@@ -260,7 +261,7 @@ def phonons(model,bulk,supercell,dx,mesh=None,points=None,n_points=50):
     
     sets_of_forces = []
     
-    for s in phonon.get_supercells_with_displacements():
+    for s in phonon.supercells_with_displacements:      # py3 port: phonopy >= 2 properties
         at = Atoms(cell=s.get_cell(),
                        symbols=s.get_chemical_symbols(),
                        scaled_positions=s.get_scaled_positions(),
@@ -268,14 +269,15 @@ def phonons(model,bulk,supercell,dx,mesh=None,points=None,n_points=50):
         at.calc = model.calculator
         sets_of_forces.append(at.get_forces())
 
-    phonon.set_forces(sets_of_forces=sets_of_forces)
+    phonon.forces = sets_of_forces
     phonon.produce_force_constants()
 
     properties = {}
     
     if mesh is not None:
-        phonon.set_mesh(mesh,is_gamma_center=True)
-        qpoints, weights, frequencies, eigvecs = phonon.get_mesh()
+        phonon.run_mesh(mesh, is_gamma_center=True)
+        _m = phonon.get_mesh_dict()
+        qpoints, weights, frequencies = _m['qpoints'], _m['weights'], _m['frequencies']
 
         properties["frequencies"] = frequencies.tolist()
         properties["weights"] = weights.tolist()
@@ -288,8 +290,9 @@ def phonons(model,bulk,supercell,dx,mesh=None,points=None,n_points=50):
                 band.append(points[i]+(points[i+1]-points[i])*r)
             bands.append(band)
             
-        phonon.set_band_structure(bands,is_eigenvectors=True,is_band_connection=False)
-        band_q_points, band_distances, band_frequencies, band_eigvecs = phonon.get_band_structure()
+        phonon.run_band_structure(bands, with_eigenvectors=True, is_band_connection=False)
+        _b = phonon.get_band_structure_dict()
+        band_q_points, band_distances, band_frequencies = _b['qpoints'], _b['distances'], _b['frequencies']
         
         band_distance_max = np.max(band_distances)
         band_distances = [(_b / band_distance_max).tolist() for _b in band_distances]
