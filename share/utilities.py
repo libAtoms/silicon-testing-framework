@@ -29,6 +29,16 @@ def read_bulk_reference(model_name, test_name):
     bulk = read(fh, format='extxyz')
     return bulk
 
+def _minim_move_mask_to_constraints(atoms):
+    """py3 port: quippy's Minim honoured a per-atom 'move_mask_3' array (1 = free); its cg_n
+    replacement (ASE optimisers) needs FixCartesian constraints instead (True = fixed)."""
+    if 'move_mask_3' in atoms.arrays:
+        from ase.constraints import FixCartesian
+        mm = atoms.arrays['move_mask_3']
+        atoms.set_constraint([FixCartesian(i, mask=[not bool(m) for m in mm[i]]) for i in range(len(atoms))
+                              if not all(mm[i])])
+
+
 def relax_atoms(atoms, tol=1e-3, method='lbfgs_precon', max_steps=1000, traj_file=None, **kwargs):
     import model
     atoms.calc = model.calculator
@@ -42,6 +52,7 @@ def relax_atoms(atoms, tol=1e-3, method='lbfgs_precon', max_steps=1000, traj_fil
             opt = LBFGS(atoms, **kwargs)
         elif method == 'cg_n':
             # py3 port: quippy's Minim is gone from quippy-ase; the same minimum by plain L-BFGS
+            _minim_move_mask_to_constraints(atoms)
             from ase.optimize.precon.lbfgs import PreconLBFGS
             opt = PreconLBFGS(atoms, precon=None, **kwargs)
         else:
@@ -114,7 +125,8 @@ def relax_atoms_cell(atoms, tol=1e-3, stol=None, method='lbfgs_precon', max_step
     if method == 'cg_n':
         # py3 port: quippy's Minim (cg_n) is gone from quippy-ase; the same constrained minimum
         # (positions + cell, constant_volume / mask via UnitCellFilter, same tol) by L-BFGS
-        print("relax_atoms_cell: cg_n -> lbfgs (py3 port, no quippy Minim)")
+        print("relax_atoms_cell: cg_n -> lbfgs (py3 port, no quippy Minim; move_mask_3 -> FixCartesian)")
+        _minim_move_mask_to_constraints(atoms)
         method = 'lbfgs'
     if method != 'cg_n':
         atoms = UnitCellFilter(atoms, mask=mask,
