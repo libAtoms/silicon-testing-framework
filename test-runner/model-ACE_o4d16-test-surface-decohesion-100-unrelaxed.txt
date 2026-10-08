@@ -1,0 +1,212 @@
+Model ACE_o4d16, Test surface-decohesion-100-unrelaxed
+Test run at 2026-10-08 17:44
+
+model file: ../../models/ACE_o4d16/model.py
+============================================================
+# ace-jax model for the silicon testing framework (py3 port): /storage/eng/essswb/projects/ace-jax/runs/accuracy_cost/ace/o4d16/model.npz
+import jax
+jax.config.update("jax_enable_x64", True)
+from ace_jax.calc.point import ACECalculator
+calculator = ACECalculator("/storage/eng/essswb/projects/ace-jax/runs/accuracy_cost/ace/o4d16/model.npz", skin=0.0)
+no_checkpoint = True
+name = "ACE_o4d16"
+============================================================
+test file: ../../tests/surface-decohesion-100-unrelaxed/test.py
+============================================================
+# This script defines a test case which computes one or more physical
+# properties with a given model
+#
+# INPUTS: 
+#   model.calculator -- an ase.calculator.Calculator instance
+#     this script can assume the calculator is checkpointed.
+#
+# OUTPUTS:
+#   properties -- dictionary of key/value pairs corresponding
+#     to physical quantities computed by this test
+
+# standard ASE structure generation routines
+from ase.lattice.cubic import Diamond
+
+# set of utility routines specific this this model/testing framework
+from utilities import relax_atoms, relax_atoms_cell
+
+# the current model
+import model 
+
+a0 = 5.44 # initial guess at lattice constant, cell will be relaxed below
+fmax = 0.01 # maximum force following relaxtion [eV/A]
+
+# set up the a
+bulk = Diamond(symbol='Si', latticeconstant=a0)
+
+# specify that we will use model.calculator to compute forces, energies and stresses
+bulk.calc = model.calculator
+# use one of the routines from utilities module to relax the initial
+# unit cell and atomic positions
+bulk = relax_atoms_cell(bulk, tol=fmax, traj_file=None)
+
+# set up supercell
+bulk *= (5, 1, 1)
+
+def surface_energy(bulk, opening):
+    Nat = bulk.get_global_number_of_atoms()
+
+    # relax atom positions, holding cell fixed
+    # vac = relax_atoms(vac, fmax=fmax)
+
+    # compute surface formation energy as difference of bulk and expanded cell
+    ebulk = bulk.get_potential_energy()
+    print('bulk cell energy', ebulk)
+
+    bulk.cell[0,:] += [opening,0.0,0.0]
+    eexp  = bulk.get_potential_energy()
+    
+    print('expanded cell energy', eexp)
+    e_form = (eexp - ebulk) / (bulk.cell[1,1]*bulk.cell[2,2])
+    print('unrelaxed 100 surface formation energy', e_form)
+    return e_form
+
+# dictionary of computed properties - this is output of this test, to
+#   be compared with other models
+n_steps = 35
+max_opening = 3.5
+
+openings = []
+es = []
+for i in range(n_steps + 1):
+    opening = float(i)/float(n_steps)*max_opening
+    openings.append(opening)
+    bulk_copy = bulk.copy()
+    bulk_copy.calc = model.calculator
+    es.append(surface_energy(bulk_copy, opening))
+
+print("openings ", openings)
+print("es ", es)
+from scipy import interpolate
+spline = interpolate.splrep(openings, es, s=0)
+stresses = [x for x in interpolate.splev(openings, spline, der=1)]
+
+print("stresses ", stresses)
+properties = {'surface_decohesion_unrelaxed_opening': openings, 'surface_decohesion_unrelaxed_energy' : es, 'surface_decohesion_unrelaxed_stress' : stresses}
+
+============================================================
+relax_atoms_cell using method lbfgs_precon
+PreconLBFGS:   0  17:44:26    -1305.404816       0.0000       0.0060
+bulk cell energy -6527.024080821701
+expanded cell energy -6527.024080821701
+unrelaxed 100 surface formation energy 0.0
+bulk cell energy -6527.024080821701
+expanded cell energy -6526.96119547
+unrelaxed 100 surface formation energy 0.0021249645768331733
+bulk cell energy -6527.024080821701
+expanded cell energy -6526.752279200411
+unrelaxed 100 surface formation energy 0.009184473037759893
+bulk cell energy -6527.024080821701
+expanded cell energy -6526.423236514609
+unrelaxed 100 surface formation energy 0.02030318403615316
+bulk cell energy -6527.024080821701
+expanded cell energy -6525.9979898406655
+unrelaxed 100 surface formation energy 0.03467273265286581
+bulk cell energy -6527.024080821701
+expanded cell energy -6525.497061174693
+unrelaxed 100 surface formation energy 0.05159965827098675
+bulk cell energy -6527.024080821701
+expanded cell energy -6524.95507824404
+unrelaxed 100 surface formation energy 0.06991385224038962
+bulk cell energy -6527.024080821701
+expanded cell energy -6524.403866159163
+unrelaxed 100 surface formation energy 0.08853990939048556
+bulk cell energy -6527.024080821701
+expanded cell energy -6523.867996937388
+unrelaxed 100 surface formation energy 0.10664751447317578
+bulk cell energy -6527.024080821701
+expanded cell energy -6523.364681405227
+unrelaxed 100 surface formation energy 0.1236550949014015
+bulk cell energy -6527.024080821701
+expanded cell energy -6522.90214907145
+unrelaxed 100 surface formation energy 0.13928456660396
+bulk cell energy -6527.024080821701
+expanded cell energy -6522.481982086922
+unrelaxed 100 surface formation energy 0.1534824669786628
+bulk cell energy -6527.024080821701
+expanded cell energy -6522.100690193901
+unrelaxed 100 surface formation energy 0.1663667356388027
+bulk cell energy -6527.024080821701
+expanded cell energy -6521.756669399674
+unrelaxed 100 surface formation energy 0.17799157324648504
+bulk cell energy -6527.024080821701
+expanded cell energy -6521.437494846662
+unrelaxed 100 surface formation energy 0.18877682928198222
+bulk cell energy -6527.024080821701
+expanded cell energy -6521.108566728252
+unrelaxed 100 surface formation energy 0.1998916689233151
+bulk cell energy -6527.024080821701
+expanded cell energy -6520.809385212836
+unrelaxed 100 surface formation energy 0.2100013384267355
+bulk cell energy -6527.024080821701
+expanded cell energy -6520.561351939525
+unrelaxed 100 surface formation energy 0.21838265307960616
+bulk cell energy -6527.024080821701
+expanded cell energy -6520.359712431308
+unrelaxed 100 surface formation energy 0.22519627184232618
+bulk cell energy -6527.024080821701
+expanded cell energy -6520.198200410035
+unrelaxed 100 surface formation energy 0.23065393908367787
+bulk cell energy -6527.024080821701
+expanded cell energy -6520.068915887056
+unrelaxed 100 surface formation energy 0.23502260403076763
+bulk cell energy -6527.024080821701
+expanded cell energy -6519.962265425536
+unrelaxed 100 surface formation energy 0.23862643937084374
+bulk cell energy -6527.024080821701
+expanded cell energy -6519.867734769691
+unrelaxed 100 surface formation energy 0.24182073326699421
+bulk cell energy -6527.024080821701
+expanded cell energy -6519.776064221048
+unrelaxed 100 surface formation energy 0.24491838102338
+bulk cell energy -6527.024080821701
+expanded cell energy -6519.682330564094
+unrelaxed 100 surface formation energy 0.24808574345830176
+bulk cell energy -6527.024080821701
+expanded cell energy -6519.588099404055
+unrelaxed 100 surface formation energy 0.25126991706470186
+bulk cell energy -6527.024080821701
+expanded cell energy -6519.50040037713
+unrelaxed 100 surface formation energy 0.2542333627734123
+bulk cell energy -6527.024080821701
+expanded cell energy -6519.426741029274
+unrelaxed 100 surface formation energy 0.2567223924236048
+bulk cell energy -6527.024080821701
+expanded cell energy -6519.3683997624885
+unrelaxed 100 surface formation energy 0.2586938074182539
+bulk cell energy -6527.024080821701
+expanded cell energy -6519.316930216084
+unrelaxed 100 surface formation energy 0.26043301949128334
+bulk cell energy -6527.024080821701
+expanded cell energy -6519.258645135729
+unrelaxed 100 surface formation energy 0.262402535885194
+bulk cell energy -6527.024080821701
+expanded cell energy -6519.187728842791
+unrelaxed 100 surface formation energy 0.2647988747198714
+bulk cell energy -6527.024080821701
+expanded cell energy -6519.122932000133
+unrelaxed 100 surface formation energy 0.2669884306596126
+bulk cell energy -6527.024080821701
+expanded cell energy -6519.108774307556
+unrelaxed 100 surface formation energy 0.26746683452318787
+bulk cell energy -6527.024080821701
+expanded cell energy -6519.108774307555
+unrelaxed 100 surface formation energy 0.26746683452321857
+bulk cell energy -6527.024080821701
+expanded cell energy -6519.108774307556
+unrelaxed 100 surface formation energy 0.26746683452318787
+openings  [0.0, 0.09999999999999999, 0.19999999999999998, 0.3, 0.39999999999999997, 0.5, 0.6, 0.7000000000000001, 0.7999999999999999, 0.8999999999999999, 1.0, 1.1, 1.2, 1.3, 1.4000000000000001, 1.5, 1.5999999999999999, 1.7, 1.7999999999999998, 1.9, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8000000000000003, 2.9000000000000004, 3.0, 3.0999999999999996, 3.1999999999999997, 3.3, 3.4, 3.5]
+es  [np.float64(0.0), np.float64(0.0021249645768331733), np.float64(0.009184473037759893), np.float64(0.02030318403615316), np.float64(0.03467273265286581), np.float64(0.05159965827098675), np.float64(0.06991385224038962), np.float64(0.08853990939048556), np.float64(0.10664751447317578), np.float64(0.1236550949014015), np.float64(0.13928456660396), np.float64(0.1534824669786628), np.float64(0.1663667356388027), np.float64(0.17799157324648504), np.float64(0.18877682928198222), np.float64(0.1998916689233151), np.float64(0.2100013384267355), np.float64(0.21838265307960616), np.float64(0.22519627184232618), np.float64(0.23065393908367787), np.float64(0.23502260403076763), np.float64(0.23862643937084374), np.float64(0.24182073326699421), np.float64(0.24491838102338), np.float64(0.24808574345830176), np.float64(0.25126991706470186), np.float64(0.2542333627734123), np.float64(0.2567223924236048), np.float64(0.2586938074182539), np.float64(0.26043301949128334), np.float64(0.262402535885194), np.float64(0.2647988747198714), np.float64(0.2669884306596126), np.float64(0.26746683452318787), np.float64(0.26746683452321857), np.float64(0.26746683452318787)]
+stresses  [np.float64(-0.00634191336737313), np.float64(0.04738178504641803), np.float64(0.09234896431449784), np.float64(0.1285689414751902), np.float64(0.15802305823791815), np.float64(0.17823305261814465), np.float64(0.18627831891521818), np.float64(0.18486120530594607), np.float64(0.17628672684458385), np.float64(0.1634474526431991), np.float64(0.1490350265061437), np.float64(0.13523360365006504), np.float64(0.1224956299388799), np.float64(0.11005706462907867), np.float64(0.10957892084019), np.float64(0.10863012231506602), np.float64(0.09263586424214382), np.float64(0.07555594540509109), np.float64(0.060988356605214254), np.float64(0.04862920829620182), np.float64(0.03928477586322014), np.float64(0.03340669686589497), np.float64(0.03103231375999454), np.float64(0.031222297670214665), np.float64(0.03202880129837715), np.float64(0.031208578375932744), np.float64(0.027565464651207437), np.float64(0.02210382378632495), np.float64(0.017832579548738566), np.float64(0.01788467004907565), np.float64(0.021890594263163136), np.float64(0.025528609755914068), np.float64(0.013571809945743677), np.float64(0.0002229445606070447), np.float64(-0.00011147227999647636), np.float64(0.00022294455937793537)]
+============================================================
+Property calculation output:
+
+
+Summary of computed properties:
+{'surface_decohesion_unrelaxed_opening': [0.0, 0.09999999999999999, 0.19999999999999998, 0.3, 0.39999999999999997, 0.5, 0.6, 0.7000000000000001, 0.7999999999999999, 0.8999999999999999, 1.0, 1.1, 1.2, 1.3, 1.4000000000000001, 1.5, 1.5999999999999999, 1.7, 1.7999999999999998, 1.9, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8000000000000003, 2.9000000000000004, 3.0, 3.0999999999999996, 3.1999999999999997, 3.3, 3.4, 3.5], 'surface_decohesion_unrelaxed_energy': [np.float64(0.0), np.float64(0.0021249645768331733), np.float64(0.009184473037759893), np.float64(0.02030318403615316), np.float64(0.03467273265286581), np.float64(0.05159965827098675), np.float64(0.06991385224038962), np.float64(0.08853990939048556), np.float64(0.10664751447317578), np.float64(0.1236550949014015), np.float64(0.13928456660396), np.float64(0.1534824669786628), np.float64(0.1663667356388027), np.float64(0.17799157324648504), np.float64(0.18877682928198222), np.float64(0.1998916689233151), np.float64(0.2100013384267355), np.float64(0.21838265307960616), np.float64(0.22519627184232618), np.float64(0.23065393908367787), np.float64(0.23502260403076763), np.float64(0.23862643937084374), np.float64(0.24182073326699421), np.float64(0.24491838102338), np.float64(0.24808574345830176), np.float64(0.25126991706470186), np.float64(0.2542333627734123), np.float64(0.2567223924236048), np.float64(0.2586938074182539), np.float64(0.26043301949128334), np.float64(0.262402535885194), np.float64(0.2647988747198714), np.float64(0.2669884306596126), np.float64(0.26746683452318787), np.float64(0.26746683452321857), np.float64(0.26746683452318787)], 'surface_decohesion_unrelaxed_stress': [np.float64(-0.00634191336737313), np.float64(0.04738178504641803), np.float64(0.09234896431449784), np.float64(0.1285689414751902), np.float64(0.15802305823791815), np.float64(0.17823305261814465), np.float64(0.18627831891521818), np.float64(0.18486120530594607), np.float64(0.17628672684458385), np.float64(0.1634474526431991), np.float64(0.1490350265061437), np.float64(0.13523360365006504), np.float64(0.1224956299388799), np.float64(0.11005706462907867), np.float64(0.10957892084019), np.float64(0.10863012231506602), np.float64(0.09263586424214382), np.float64(0.07555594540509109), np.float64(0.060988356605214254), np.float64(0.04862920829620182), np.float64(0.03928477586322014), np.float64(0.03340669686589497), np.float64(0.03103231375999454), np.float64(0.031222297670214665), np.float64(0.03202880129837715), np.float64(0.031208578375932744), np.float64(0.027565464651207437), np.float64(0.02210382378632495), np.float64(0.017832579548738566), np.float64(0.01788467004907565), np.float64(0.021890594263163136), np.float64(0.025528609755914068), np.float64(0.013571809945743677), np.float64(0.0002229445606070447), np.float64(-0.00011147227999647636), np.float64(0.00022294455937793537)]}
+============================================================

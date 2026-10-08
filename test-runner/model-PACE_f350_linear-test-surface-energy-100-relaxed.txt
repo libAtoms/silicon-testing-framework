@@ -1,0 +1,213 @@
+Model PACE_f350_linear, Test surface-energy-100-relaxed
+Test run at 2026-10-08 17:43
+
+model file: ../../models/PACE_f350_linear/model.py
+============================================================
+# ace-jax model for the silicon testing framework (py3 port): /storage/eng/essswb/projects/ace-jax/runs/accuracy_cost/pace_ablation/linear_embed_f350/model.yace
+import jax
+jax.config.update("jax_enable_x64", True)
+from ace_jax.calc.point import ACECalculator
+calculator = ACECalculator("/storage/eng/essswb/projects/ace-jax/runs/accuracy_cost/pace_ablation/linear_embed_f350/model.yace", skin=0.0)
+no_checkpoint = True
+name = "PACE_f350_linear"
+============================================================
+test file: ../../tests/surface-energy-100-relaxed/test.py
+============================================================
+# This script defines a test case which computes one or more physical
+# properties with a given model
+#
+# INPUTS:
+#   model.calculator -- an ase.calculator.Calculator instance
+#     this script can assume the calculator is checkpointed.
+#
+# OUTPUTS:
+#   properties -- dictionary of key/value pairs corresponding
+#     to physical quantities computed by this test
+
+# standard ASE structure generation routines
+from ase.lattice.cubic import Diamond
+
+import ase.io, sys
+
+import numpy as np
+# from pylab import *
+
+# set of utility routines specific this this model/testing framework
+from utilities import relax_atoms, relax_atoms_cell
+
+# the current model
+import model
+
+a0 = 5.44 # initial guess at lattice constant, cell will be relaxed below
+fmax = 0.001 # maximum force following relaxtion [eV/A]
+
+# if not hasattr(model, 'bulk_reference'):
+
+# set up the a
+bulk = Diamond(symbol='Si', latticeconstant=a0, directions=[[1,1,0],[1,-1,0],[0,0,1]])
+
+# specify that we will use model.calculator to compute forces, energies and stresses
+bulk.calc = model.calculator
+# use one of the routines from utilities module to relax the initial
+# unit cell and atomic positions
+bulk = relax_atoms_cell(bulk, tol=fmax, traj_file=None)
+
+# else:
+    # bulk = model.bulk_reference.copy()
+    # bulk.calc = model.calculator
+# set up supercell
+big_bulk = bulk*(1,1,10)
+big_bulk.calc = model.calculator
+def surface_energy(bulk):
+    Nat = bulk.get_global_number_of_atoms()
+
+    # relax atom positions, holding cell fixed
+    # vac = relax_atoms(vac, fmax=fmax)
+
+    # compute surface formation energy as half the difference of bulk and expanded cell
+    print("len(bulk)",len(bulk))
+    ebulk = bulk.get_potential_energy()
+    print('bulk cell energy', ebulk)
+
+    bulk.cell[2,:] -= [0.0,0.0,10.0]
+
+    ase.io.write(sys.stdout, bulk, format='extxyz')
+
+    # relax expanded cell
+    bulk = relax_atoms(bulk, tol=fmax, method='lbfgs', traj_file="model-"+model.name+"-surface-energy-100-relaxed.opt.xyz", use_armijo=False)
+    eexp  = bulk.get_potential_energy()
+
+    ase.io.write(sys.stdout, bulk, format='extxyz')
+
+    print('expanded cell energy', eexp)
+    e_form = 0.5*(eexp - ebulk) / np.linalg.norm(np.cross(bulk.cell[0,:],bulk.cell[1,:]))
+
+    print('relaxed 100 surface formation energy', e_form)
+    return e_form
+
+# dictionary of computed properties - this is output of this test, to
+#   be compared with other models
+E = surface_energy(big_bulk)
+properties = {'surface_energy_100_relaxed': E }
+============================================================
+WARNING: Creating a left-handed coordinate system!
+relax_atoms_cell using method lbfgs_precon
+PreconLBFGS:   0  17:43:31     -652.686953       0.0000       0.0023
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = np.True_
+PreconLBFGS:   1  17:43:31     -652.687265       0.0000       0.0000
+len(bulk) 40
+bulk cell energy -6526.872647644242
+40
+Lattice="3.8511301897495347 8.899725185555047e-16 6.338452548090125e-16 8.899725185555047e-16 3.851130189749533 6.780605638984496e-16 -8.963925557967358e-15 -9.589224455755361e-15 -64.46320544808259" Properties=species:S:1:pos:R:3 pbc="T T T"
+Si       0.00000000      -0.00000000       0.00000000
+Si       1.92556509       0.00000000      -1.36158014
+Si       1.92556509       1.92556509      -2.72316027
+Si       3.85113019       1.92556509      -4.08474041
+Si      -0.00000000      -0.00000000      -5.44632054
+Si       1.92556509      -0.00000000      -6.80790068
+Si       1.92556509       1.92556509      -8.16948082
+Si       3.85113019       1.92556509      -9.53106095
+Si      -0.00000000      -0.00000000     -10.89264109
+Si       1.92556509      -0.00000000     -12.25422123
+Si       1.92556509       1.92556509     -13.61580136
+Si       3.85113019       1.92556509     -14.97738150
+Si      -0.00000000      -0.00000000     -16.33896163
+Si       1.92556509      -0.00000000     -17.70054177
+Si       1.92556509       1.92556509     -19.06212191
+Si       3.85113019       1.92556509     -20.42370204
+Si      -0.00000000      -0.00000000     -21.78528218
+Si       1.92556509      -0.00000000     -23.14686232
+Si       1.92556509       1.92556509     -24.50844245
+Si       3.85113019       1.92556509     -25.87002259
+Si      -0.00000000      -0.00000000     -27.23160272
+Si       1.92556509      -0.00000000     -28.59318286
+Si       1.92556509       1.92556509     -29.95476300
+Si       3.85113019       1.92556509     -31.31634313
+Si      -0.00000000      -0.00000000     -32.67792327
+Si       1.92556509      -0.00000000     -34.03950341
+Si       1.92556509       1.92556509     -35.40108354
+Si       3.85113019       1.92556509     -36.76266368
+Si      -0.00000000      -0.00000000     -38.12424381
+Si       1.92556509      -0.00000000     -39.48582395
+Si       1.92556509       1.92556509     -40.84740409
+Si       3.85113019       1.92556509     -42.20898422
+Si      -0.00000000      -0.00000000     -43.57056436
+Si       1.92556509      -0.00000000     -44.93214449
+Si       1.92556509       1.92556509     -46.29372463
+Si       3.85113019       1.92556509     -47.65530477
+Si      -0.00000000      -0.00000000     -49.01688490
+Si       1.92556509      -0.00000000     -50.37846504
+Si       1.92556509       1.92556509     -51.74004518
+Si       3.85113019       1.92556509     -53.10162531
+PreconLBFGS:   0  17:43:33    -6523.116249       0.1097
+PreconLBFGS:   1  17:43:33    -6523.118468       0.0710
+PreconLBFGS:   2  17:43:33    -6523.120214       0.0407
+PreconLBFGS:   3  17:43:33    -6523.120599       0.0257
+PreconLBFGS:   4  17:43:33    -6523.120849       0.0170
+PreconLBFGS:   5  17:43:33    -6523.120976       0.0102
+PreconLBFGS:   6  17:43:33    -6523.121063       0.0096
+PreconLBFGS:   7  17:43:33    -6523.121110       0.0105
+PreconLBFGS:   8  17:43:33    -6523.121142       0.0076
+PreconLBFGS:   9  17:43:33    -6523.121166       0.0071
+PreconLBFGS:  10  17:43:33    -6523.121183       0.0066
+PreconLBFGS:  11  17:43:34    -6523.121194       0.0043
+PreconLBFGS:  12  17:43:34    -6523.121202       0.0033
+PreconLBFGS:  13  17:43:34    -6523.121206       0.0017
+PreconLBFGS:  14  17:43:34    -6523.121207       0.0010
+PreconLBFGS:  15  17:43:34    -6523.121208       0.0019
+PreconLBFGS:  16  17:43:34    -6523.121215       0.0072
+PreconLBFGS:  17  17:43:34    -6523.121233       0.0044
+PreconLBFGS:  18  17:43:34    -6523.121237       0.0011
+PreconLBFGS:  19  17:43:34    -6523.121237       0.0011
+PreconLBFGS:  20  17:43:34    -6523.121237       0.0004
+40
+Lattice="3.8511301897495347 8.899725185555047e-16 6.338452548090125e-16 8.899725185555047e-16 3.851130189749533 6.780605638984496e-16 -8.963925557967358e-15 -9.589224455755361e-15 -64.46320544808259" Properties=species:S:1:pos:R:3 pbc="T T T"
+Si       0.00000000       0.00000000       0.04122945
+Si       1.92556509      -0.00000000      -1.33196739
+Si       1.92556509       1.92556509      -2.71124615
+Si       3.85113019       1.92556509      -4.07244872
+Si      -0.00000000      -0.00000000      -5.44802678
+Si       1.92556509       0.00000000      -6.80858767
+Si       1.92556509       1.92556509      -8.17027713
+Si       3.85113019       1.92556509      -9.53176810
+Si      -0.00000000      -0.00000000     -10.89331473
+Si       1.92556509       0.00000000     -12.25485971
+Si       1.92556509       1.92556509     -13.61637092
+Si       3.85113019       1.92556509     -14.97789142
+Si      -0.00000000      -0.00000000     -16.33941490
+Si       1.92556509       0.00000000     -17.70093349
+Si       1.92556509       1.92556509     -19.06244995
+Si       3.85113019       1.92556509     -20.42397485
+Si      -0.00000000       0.00000000     -21.78548807
+Si       1.92556509      -0.00000000     -23.14701643
+Si       1.92556509       1.92556509     -24.50852493
+Si       3.85113019       1.92556509     -25.87006864
+Si      -0.00000000      -0.00000000     -27.23155667
+Si       1.92556509       0.00000000     -28.59310038
+Si       1.92556509       1.92556509     -29.95460888
+Si       3.85113019       1.92556509     -31.31613725
+Si      -0.00000000      -0.00000000     -32.67765046
+Si       1.92556509      -0.00000000     -34.03917536
+Si       1.92556509       1.92556509     -35.40069182
+Si       3.85113019       1.92556509     -36.76221041
+Si       0.00000000       0.00000000     -38.12373389
+Si       1.92556509      -0.00000000     -39.48525439
+Si       1.92556509       1.92556509     -40.84676560
+Si       3.85113019       1.92556509     -42.20831059
+Si       0.00000000       0.00000000     -43.56985721
+Si       1.92556509       0.00000000     -44.93134818
+Si       1.92556509       1.92556509     -46.29303764
+Si       3.85113019       1.92556509     -47.65359853
+Si      -0.00000000       0.00000000     -49.02917660
+Si       1.92556509       0.00000000     -50.39037916
+Si       1.92556509       1.92556509     -51.76965792
+Si       3.85113019       1.92556509     -53.14285476
+expanded cell energy -6523.121236903252
+relaxed 100 surface formation energy 0.12647020454842645
+============================================================
+Property calculation output:
+
+
+Summary of computed properties:
+{'surface_energy_100_relaxed': np.float64(0.12647020454842645)}
+============================================================

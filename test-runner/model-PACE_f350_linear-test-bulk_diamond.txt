@@ -1,0 +1,189 @@
+Model PACE_f350_linear, Test bulk_diamond
+Test run at 2026-10-08 17:43
+
+model file: ../../models/PACE_f350_linear/model.py
+============================================================
+# ace-jax model for the silicon testing framework (py3 port): /storage/eng/essswb/projects/ace-jax/runs/accuracy_cost/pace_ablation/linear_embed_f350/model.yace
+import jax
+jax.config.update("jax_enable_x64", True)
+from ace_jax.calc.point import ACECalculator
+calculator = ACECalculator("/storage/eng/essswb/projects/ace-jax/runs/accuracy_cost/pace_ablation/linear_embed_f350/model.yace", skin=0.0)
+no_checkpoint = True
+name = "PACE_f350_linear"
+============================================================
+test file: ../../tests/bulk_diamond/test.py
+============================================================
+# This script defines a test case which computes one or more physical
+# properties with a given model
+#
+# INPUTS:
+#   model.calculator -- an ase.calculator.Calculator instance
+#     this script can assume the calculator is checkpointed.
+#
+# OUTPUTS:
+#   properties -- dictionary of key/value pairs corresponding
+#     to physical quantities computed by this test
+
+# standard ASE structure generation routines
+from ase.lattice.cubic import Diamond
+
+import lattice_cubic
+
+# the current model
+import model
+
+a0 = (20.0*8)**(1.0/3.0) # initial guess at lattice constant, cell will be relaxed below
+
+# set up the a
+bulk = Diamond(symbol='Si', latticeconstant=a0)
+
+(c11, c12, c44, E_vs_V) = lattice_cubic.do_lattice(bulk, elastic=True)
+
+a0 = bulk.cell[0,0] # save lattice constant after relaxation
+
+# dictionary of computed properties - this is output of this test, to
+#   be compared with other models
+properties = {'diamond_a0': a0, 'diamond_c11': c11, 'diamond_c12': c12, 'diamond_c44': c44, 'diamond_bulk_modulus': (c11+2.0*c12)/3.0, 'diamond_E_vs_V': E_vs_V }
+============================================================
+relax_atoms_cell using method lbfgs_precon
+symmetry.prep got symmetry group number 227 , international (Hermann-Mauguin) Fd-3m , Hall F 4d 2 3 -1d
+PreconLBFGS:   0  17:43:14    -1305.369620       0.0000       0.0064
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = np.True_
+PreconLBFGS:   1  17:43:14    -1305.374529       0.0000       0.0000
+relaxed bulk
+8
+Lattice="5.446341044733707 0.0 -1.9007764963065871e-34 0.0 5.446341044733707 2.969963275479042e-33 -1.9007764963065871e-34 2.969963275479042e-33 5.446341044733707" Properties=species:S:1:pos:R:3 pbc="T T T"
+Si      -0.00000000      -0.00000000       0.00000000
+Si       1.36158526       1.36158526       1.36158526
+Si       2.72317052       2.72317052       0.00000000
+Si       4.08475578       4.08475578       1.36158526
+Si       2.72317052      -0.00000000       2.72317052
+Si       4.08475578       1.36158526       4.08475578
+Si      -0.00000000       2.72317052       2.72317052
+Si       1.36158526       4.08475578       4.08475578
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
+Fitting C_11
+Strain array([-0.02, -0.01,  0.  ,  0.01,  0.02])
+Stress array([-3.1017246 , -1.53052763,  0.00800091,  1.50405127,  2.94691768]) GPa
+Cij (gradient) / GPa    :     151.31863453739214
+Error in Cij / GPa      :     1.4644494549446732
+Correlation coefficient :     0.9998595364326975
+Setting C11 (1) to 0.944457 +/- 0.009140
+
+
+Fitting C_21
+Strain array([-0.02, -0.01,  0.  ,  0.01,  0.02])
+Stress array([-1.72824235, -0.83874653,  0.00800091,  0.80658697,  1.54985578]) GPa
+Cij (gradient) / GPa    :     82.0152976429275
+Error in Cij / GPa      :     1.6636207574436983
+Correlation coefficient :     0.9993833931267334
+Setting C21 (7) to 0.511899 +/- 0.010384
+
+
+Fitting C_31
+Strain array([-0.02, -0.01,  0.  ,  0.01,  0.02])
+Stress array([-1.72824235, -0.83874653,  0.00800091,  0.80658697,  1.54985578]) GPa
+Cij (gradient) / GPa    :     82.01529764293346
+Error in Cij / GPa      :     1.6636207574438195
+Correlation coefficient :     0.9993833931267334
+Updating C31 (7) with value 0.511899 +/- 0.010384
+
+
+Fitting C_44
+Strain array([-0.02, -0.01,  0.  ,  0.01,  0.02])
+Stress array([-1.31515547e+00, -6.76859861e-01,  2.92556848e-15,  6.95826121e-01,
+        1.38959343e+00]) GPa
+Cij (gradient) / GPa    :     67.82183772348137
+Error in Cij / GPa      :     0.6758989594430166
+Correlation coefficient :     0.9998510574886981
+Setting C44 (4) to 0.423311 +/- 0.004219
+
+
+[[b C11 b C12 b C12 b     b     b    ]
+ [b C12 b C11 b C12 b     b     b    ]
+ [b C12 b C12 b C11 b     b     b    ]
+ [b     b     b     b C44 b     b    ]
+ [b     b     b     b     b C44 b    ]
+ [b     b     b     b     b     b C44]]
+
+ = 
+
+[[151.32  82.02  82.02   0.     0.     0.  ]
+ [ 82.02 151.32  82.02   0.     0.     0.  ]
+ [ 82.02  82.02 151.32   0.     0.     0.  ]
+ [  0.     0.     0.    67.82   0.     0.  ]
+ [  0.     0.     0.     0.    67.82   0.  ]
+ [  0.     0.     0.     0.     0.    67.82]]
+C_11 = 151.32 +/- 1.46 GPa
+C_12 = 82.02 +/- 1.66 GPa
+C_44 = 67.82 +/- 0.68 GPa
+relax_atoms_cell using method cg_n
+symmetry.prep got symmetry group number 227 , international (Hermann-Mauguin) Fd-3m , Hall F 4d 2 3 -1d
+relax_atoms_cell: cg_n -> lbfgs (py3 port, no quippy Minim)
+PreconLBFGS:   0  17:43:14    -1305.374529       0.0000       0.0000
+relax_atoms_cell using method cg_n
+symmetry.prep got symmetry group number 227 , international (Hermann-Mauguin) Fd-3m , Hall F 4d 2 3 -1d
+relax_atoms_cell: cg_n -> lbfgs (py3 port, no quippy Minim)
+PreconLBFGS:   0  17:43:14    -1305.340226       0.0000       0.0000
+relax_atoms_cell using method cg_n
+symmetry.prep got symmetry group number 227 , international (Hermann-Mauguin) Fd-3m , Hall F 4d 2 3 -1d
+relax_atoms_cell: cg_n -> lbfgs (py3 port, no quippy Minim)
+PreconLBFGS:   0  17:43:14    -1305.232000       0.0000       0.0000
+relax_atoms_cell using method cg_n
+symmetry.prep got symmetry group number 227 , international (Hermann-Mauguin) Fd-3m , Hall F 4d 2 3 -1d
+relax_atoms_cell: cg_n -> lbfgs (py3 port, no quippy Minim)
+PreconLBFGS:   0  17:43:14    -1305.042412       0.0000       0.0000
+relax_atoms_cell using method cg_n
+symmetry.prep got symmetry group number 227 , international (Hermann-Mauguin) Fd-3m , Hall F 4d 2 3 -1d
+relax_atoms_cell: cg_n -> lbfgs (py3 port, no quippy Minim)
+PreconLBFGS:   0  17:43:14    -1304.763328       0.0000       0.0000
+relax_atoms_cell using method cg_n
+symmetry.prep got symmetry group number 227 , international (Hermann-Mauguin) Fd-3m , Hall F 4d 2 3 -1d
+relax_atoms_cell: cg_n -> lbfgs (py3 port, no quippy Minim)
+PreconLBFGS:   0  17:43:14    -1304.384933       0.0000       0.0000
+relax_atoms_cell using method cg_n
+symmetry.prep got symmetry group number 227 , international (Hermann-Mauguin) Fd-3m , Hall F 4d 2 3 -1d
+relax_atoms_cell: cg_n -> lbfgs (py3 port, no quippy Minim)
+PreconLBFGS:   0  17:43:14    -1305.342345       0.0000       0.0000
+relax_atoms_cell using method cg_n
+symmetry.prep got symmetry group number 227 , international (Hermann-Mauguin) Fd-3m , Hall F 4d 2 3 -1d
+relax_atoms_cell: cg_n -> lbfgs (py3 port, no quippy Minim)
+PreconLBFGS:   0  17:43:14    -1305.251417       0.0000       0.0000
+relax_atoms_cell using method cg_n
+symmetry.prep got symmetry group number 227 , international (Hermann-Mauguin) Fd-3m , Hall F 4d 2 3 -1d
+relax_atoms_cell: cg_n -> lbfgs (py3 port, no quippy Minim)
+PreconLBFGS:   0  17:43:14    -1305.109745       0.0000       0.0000
+relax_atoms_cell using method cg_n
+symmetry.prep got symmetry group number 227 , international (Hermann-Mauguin) Fd-3m , Hall F 4d 2 3 -1d
+relax_atoms_cell: cg_n -> lbfgs (py3 port, no quippy Minim)
+PreconLBFGS:   0  17:43:15    -1304.925289       0.0000       0.0000
+relax_atoms_cell using method cg_n
+symmetry.prep got symmetry group number 227 , international (Hermann-Mauguin) Fd-3m , Hall F 4d 2 3 -1d
+relax_atoms_cell: cg_n -> lbfgs (py3 port, no quippy Minim)
+PreconLBFGS:   0  17:43:15    -1304.705562       0.0000       0.0000
+relax_atoms_cell using method cg_n
+symmetry.prep got symmetry group number 227 , international (Hermann-Mauguin) Fd-3m , Hall F 4d 2 3 -1d
+relax_atoms_cell: cg_n -> lbfgs (py3 port, no quippy Minim)
+PreconLBFGS:   0  17:43:15    -1304.457277       0.0000       0.0000
+EV_final  17.66983788146335 -163.0481166567016
+EV_final  18.17469039236231 -163.095415988499
+EV_final  18.679542903261257 -163.13030150984366
+EV_final  19.1843954141602 -163.15400003829754
+EV_final  19.689247925059153 -163.1675283000904
+EV_final  20.1941004359581 -163.1718161805669
+EV_final  20.698952946857045 -163.1677931500147
+EV_final  21.203805457756026 -163.15642710956814
+EV_final  21.708657968654958 -163.13871817112965
+EV_final  22.213510479553925 -163.1156610878325
+EV_final  22.71836299045287 -163.0881952375458
+EV_final  23.223215501351827 -163.05715966496908
+============================================================
+Property calculation output:
+
+
+Summary of computed properties:
+{'diamond_a0': np.float64(5.446341044733707), 'diamond_c11': np.float64(151.31863453739214), 'diamond_c12': np.float64(82.01529764293049), 'diamond_c44': np.float64(67.82183772348137), 'diamond_bulk_modulus': np.float64(105.11640994108438), 'diamond_E_vs_V': [(np.float64(17.66983788146335), -163.0481166567016), (np.float64(18.17469039236231), -163.095415988499), (np.float64(18.679542903261257), -163.13030150984366), (np.float64(19.1843954141602), -163.15400003829754), (np.float64(19.689247925059153), -163.1675283000904), (np.float64(20.1941004359581), -163.1718161805669), (np.float64(20.698952946857045), -163.1677931500147), (np.float64(21.203805457756026), -163.15642710956814), (np.float64(21.708657968654958), -163.13871817112965), (np.float64(22.213510479553925), -163.1156610878325), (np.float64(22.71836299045287), -163.0881952375458), (np.float64(23.223215501351827), -163.05715966496908)]}
+============================================================

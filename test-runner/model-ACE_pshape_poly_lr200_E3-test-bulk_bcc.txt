@@ -1,0 +1,124 @@
+Model ACE_pshape_poly_lr200_E3, Test bulk_bcc
+Test run at 2026-10-08 17:42
+
+model file: ../../models/ACE_pshape_poly_lr200_E3/model.py
+============================================================
+# ace-jax model for the silicon testing framework (py3 port): /storage/eng/essswb/projects/ace-jax/runs/accuracy_cost/pace_shape/md10_lr200_E3/model.npz
+import jax
+jax.config.update("jax_enable_x64", True)
+from ace_jax.calc.point import ACECalculator
+calculator = ACECalculator("/storage/eng/essswb/projects/ace-jax/runs/accuracy_cost/pace_shape/md10_lr200_E3/model.npz", skin=0.0)
+no_checkpoint = True
+name = "ACE_pshape_poly_lr200_E3"
+============================================================
+test file: ../../tests/bulk_bcc/test.py
+============================================================
+# This script defines a test case which computes one or more physical
+# properties with a given model
+#
+# INPUTS: 
+#   model.calculator -- an ase.calculator.Calculator instance
+#     this script can assume the calculator is checkpointed.
+#
+# OUTPUTS:
+#   properties -- dictionary of key/value pairs corresponding
+#     to physical quantities computed by this test
+
+# standard ASE structure generation routines
+from ase.lattice.cubic import BodyCenteredCubic
+
+import lattice_cubic
+
+# the current model
+import model 
+
+a0 = (15.0*2)**(1.0/3.0)# initial guess at lattice constant, cell will be relaxed below
+
+# set up the a
+bulk = BodyCenteredCubic(symbol='Si', latticeconstant=a0)
+
+(E_vs_V) = lattice_cubic.do_lattice(bulk, elastic=False)
+
+# dictionary of computed properties - this is output of this test, to
+#   be compared with other models
+properties = {'bcc_E_vs_V': E_vs_V }
+============================================================
+relax_atoms_cell using method lbfgs_precon
+symmetry.prep got symmetry group number 229 , international (Hermann-Mauguin) Im-3m , Hall -I 4 2 3
+PreconLBFGS:   0  17:42:26     -325.204014       0.0000       0.0120
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = np.True_
+PreconLBFGS:   1  17:42:26     -325.208015       0.0000       0.0030
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = np.True_
+PreconLBFGS:   2  17:42:26     -325.208240       0.0000       0.0002
+relaxed bulk
+2
+Lattice="3.08391536179414 -2.5816471792252162e-67 4.442019892149593e-32 -2.2119193590587107e-64 3.08391536179414 5.638348043697894e-32 4.442019892149593e-32 5.638348043697894e-32 3.08391536179414" Properties=species:S:1:pos:R:3 pbc="T T T"
+Si       0.00000000       0.00000000       0.00000000
+Si       1.54195768       1.54195768       1.54195768
+relax_atoms_cell using method cg_n
+symmetry.prep got symmetry group number 229 , international (Hermann-Mauguin) Im-3m , Hall -I 4 2 3
+relax_atoms_cell: cg_n -> lbfgs (py3 port, no quippy Minim)
+PreconLBFGS:   0  17:42:26     -325.208240       0.0000       0.0000
+relax_atoms_cell using method cg_n
+symmetry.prep got symmetry group number 229 , international (Hermann-Mauguin) Im-3m , Hall -I 4 2 3
+relax_atoms_cell: cg_n -> lbfgs (py3 port, no quippy Minim)
+PreconLBFGS:   0  17:42:26     -325.202873       0.0000       0.0000
+relax_atoms_cell using method cg_n
+symmetry.prep got symmetry group number 229 , international (Hermann-Mauguin) Im-3m , Hall -I 4 2 3
+relax_atoms_cell: cg_n -> lbfgs (py3 port, no quippy Minim)
+PreconLBFGS:   0  17:42:26     -325.185209       0.0000       0.0000
+relax_atoms_cell using method cg_n
+symmetry.prep got symmetry group number 229 , international (Hermann-Mauguin) Im-3m , Hall -I 4 2 3
+relax_atoms_cell: cg_n -> lbfgs (py3 port, no quippy Minim)
+PreconLBFGS:   0  17:42:28     -325.152829       0.0000       0.0000
+relax_atoms_cell using method cg_n
+symmetry.prep got symmetry group number 229 , international (Hermann-Mauguin) Im-3m , Hall -I 4 2 3
+relax_atoms_cell: cg_n -> lbfgs (py3 port, no quippy Minim)
+PreconLBFGS:   0  17:42:28     -325.094067       0.0000       0.0000
+relax_atoms_cell using method cg_n
+symmetry.prep got symmetry group number 229 , international (Hermann-Mauguin) Im-3m , Hall -I 4 2 3
+relax_atoms_cell: cg_n -> lbfgs (py3 port, no quippy Minim)
+PreconLBFGS:   0  17:42:28     -325.006101       0.0000       0.0000
+relax_atoms_cell using method cg_n
+symmetry.prep got symmetry group number 229 , international (Hermann-Mauguin) Im-3m , Hall -I 4 2 3
+relax_atoms_cell: cg_n -> lbfgs (py3 port, no quippy Minim)
+PreconLBFGS:   0  17:42:28     -325.203227       0.0000       0.0000
+relax_atoms_cell using method cg_n
+symmetry.prep got symmetry group number 229 , international (Hermann-Mauguin) Im-3m , Hall -I 4 2 3
+relax_atoms_cell: cg_n -> lbfgs (py3 port, no quippy Minim)
+PreconLBFGS:   0  17:42:28     -325.189857       0.0000       0.0000
+relax_atoms_cell using method cg_n
+symmetry.prep got symmetry group number 229 , international (Hermann-Mauguin) Im-3m , Hall -I 4 2 3
+relax_atoms_cell: cg_n -> lbfgs (py3 port, no quippy Minim)
+PreconLBFGS:   0  17:42:28     -325.170133       0.0000       0.0000
+relax_atoms_cell using method cg_n
+symmetry.prep got symmetry group number 229 , international (Hermann-Mauguin) Im-3m , Hall -I 4 2 3
+relax_atoms_cell: cg_n -> lbfgs (py3 port, no quippy Minim)
+PreconLBFGS:   0  17:42:28     -325.145938       0.0000       0.0000
+relax_atoms_cell using method cg_n
+symmetry.prep got symmetry group number 229 , international (Hermann-Mauguin) Im-3m , Hall -I 4 2 3
+relax_atoms_cell: cg_n -> lbfgs (py3 port, no quippy Minim)
+PreconLBFGS:   0  17:42:28     -325.118967       0.0000       0.0000
+relax_atoms_cell using method cg_n
+symmetry.prep got symmetry group number 229 , international (Hermann-Mauguin) Im-3m , Hall -I 4 2 3
+relax_atoms_cell: cg_n -> lbfgs (py3 port, no quippy Minim)
+PreconLBFGS:   0  17:42:28     -325.090687       0.0000       0.0000
+EV_final  12.831735776181985 -162.5030504213811
+EV_final  13.198356798358608 -162.54703342216865
+EV_final  13.56497782053523 -162.576414628514
+EV_final  13.93159884271187 -162.5926047444479
+EV_final  14.298219864888491 -162.6014365053212
+EV_final  14.664840887065127 -162.60411988319393
+EV_final  15.03146190924175 -162.6016135898501
+EV_final  15.398082931418386 -162.59492855877355
+EV_final  15.764703953595005 -162.58506637530826
+EV_final  16.131324975771637 -162.57296890108336
+EV_final  16.49794599794826 -162.55948356913905
+EV_final  16.86456702012489 -162.54534367304484
+============================================================
+Property calculation output:
+
+
+Summary of computed properties:
+{'bcc_E_vs_V': [(np.float64(12.831735776181985), -162.5030504213811), (np.float64(13.198356798358608), -162.54703342216865), (np.float64(13.56497782053523), -162.576414628514), (np.float64(13.93159884271187), -162.5926047444479), (np.float64(14.298219864888491), -162.6014365053212), (np.float64(14.664840887065127), -162.60411988319393), (np.float64(15.03146190924175), -162.6016135898501), (np.float64(15.398082931418386), -162.59492855877355), (np.float64(15.764703953595005), -162.58506637530826), (np.float64(16.131324975771637), -162.57296890108336), (np.float64(16.49794599794826), -162.55948356913905), (np.float64(16.86456702012489), -162.54534367304484)]}
+============================================================

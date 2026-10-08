@@ -1,0 +1,256 @@
+Model ACE_pshape_sb_fixed_E3, Test bulk_hex_diamond
+Test run at 2026-10-08 17:41
+
+model file: ../../models/ACE_pshape_sb_fixed_E3/model.py
+============================================================
+# ace-jax model for the silicon testing framework (py3 port): /storage/eng/essswb/projects/ace-jax/runs/accuracy_cost/pace_shape/md10_sb_fixed_E3/model.npz
+import jax
+jax.config.update("jax_enable_x64", True)
+from ace_jax.calc.point import ACECalculator
+calculator = ACECalculator("/storage/eng/essswb/projects/ace-jax/runs/accuracy_cost/pace_shape/md10_sb_fixed_E3/model.npz", skin=0.0)
+no_checkpoint = True
+name = "ACE_pshape_sb_fixed_E3"
+============================================================
+test file: ../../tests/bulk_hex_diamond/test.py
+============================================================
+# This script defines a test case which computes one or more physical
+# properties with a given model
+#
+# INPUTS: 
+#   model.calculator -- an ase.calculator.Calculator instance
+#     this script can assume the calculator is checkpointed.
+#
+# OUTPUTS:
+#   properties -- dictionary of key/value pairs corresponding
+#     to physical quantities computed by this test
+
+# standard ASE structure generation routines
+import ase.io, os
+from math import sqrt
+
+import lattice_tetragonal
+
+# the current model
+import model 
+
+v0 = 20.0
+
+# set up the a
+bulk = ase.io.read(os.path.join(os.path.dirname(__file__),"hex_diamond.extxyz"))
+
+cell_factor = (len(bulk)*v0/bulk.get_volume())**(1.0/3.0)
+bulk.set_cell(bulk.get_cell()*cell_factor, scale_atoms=True)
+
+(E_vs_V) = lattice_tetragonal.do_lattice(bulk, elastic=False)
+
+# dictionary of computed properties - this is output of this test, to
+#   be compared with other models
+properties = {'hex_diamond_E_vs_V': E_vs_V }
+============================================================
+unrelaxed bulk
+4
+Lattice="1.9193831017808074 -3.324469053084449 0.0 1.9193831017808074 3.324469053084449 0.0 0.0 0.0 6.268678975816093" Properties=species:S:1:pos:R:3 cutoff=-1.0 nneightol=1.2 pbc="T T T"
+Si       1.91938310       1.10815635       0.39179244
+Si       1.91938310      -1.10815635       3.52613192
+Si       1.91938310       1.10815635       2.74254705
+Si       1.91938310      -1.10815635      -0.39179244
+relax_atoms_cell using method lbfgs_precon
+symmetry.prep got symmetry group number 194 , international (Hermann-Mauguin) P6_3/mmc , Hall -P 6c 2c
+PreconLBFGS:   0  17:41:44     -652.590514       0.0671       0.0119
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = np.True_
+PreconLBFGS:   1  17:41:44     -652.597820       0.1372       0.0035
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = np.False_
+INFO:ase.utils.linesearcharmijo:a1 = 0.514, suff_dec = np.True_
+PreconLBFGS:   2  17:41:44     -652.599177       0.0089       0.0014
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = np.True_
+PreconLBFGS:   3  17:41:44     -652.599290       0.0009       0.0002
+relaxed bulk
+4
+Lattice="1.932821526297294 -3.347745087109379 1.1716671644465584e-31 1.932821526297294 3.3477450871093786 -8.951275868149915e-32 4.5239860201739605e-32 -1.9495204075171555e-31 6.302867541536123" Properties=species:S:1:pos:R:3 cutoff=-1.0 nneightol=1.2 pbc="T T T"
+Si       1.93282153       1.11591503       0.39579327
+Si       1.93282153      -1.11591503       3.54722703
+Si       1.93282153       1.11591503       2.75564051
+Si       1.93282153      -1.11591503      -0.39579327
+calculating elastic constants
+calculating E vs. V
+bulk going into E vs. V
+4
+Lattice="1.932821526297294 -3.347745087109379 1.1716671644465584e-31 1.932821526297294 3.3477450871093786 -8.951275868149915e-32 4.5239860201739605e-32 -1.9495204075171555e-31 6.302867541536123" Properties=species:S:1:pos:R:3 cutoff=-1.0 nneightol=1.2 pbc="T T T"
+Si       1.93282153       1.11591503       0.39579327
+Si       1.93282153      -1.11591503       3.54722703
+Si       1.93282153       1.11591503       2.75564051
+Si       1.93282153      -1.11591503      -0.39579327
+doing volume step 0
+relax_atoms_cell using method cg_n
+symmetry.prep got symmetry group number 194 , international (Hermann-Mauguin) P6_3/mmc , Hall -P 6c 2c
+relax_atoms_cell: cg_n -> lbfgs (py3 port, no quippy Minim)
+PreconLBFGS:   0  17:41:44     -652.599290       0.0009       0.0002
+done relaxing step 0
+done evaluate step 0
+EV  0 81.56659088119638 -652.5992900391761 [ 7.96585675e-06  7.96629691e-06 -2.37629490e-04 -1.66226940e-15
+ -9.77982581e-16 -1.54292817e-15]
+doing volume step -1
+relax_atoms_cell using method cg_n
+symmetry.prep got symmetry group number 194 , international (Hermann-Mauguin) P6_3/mmc , Hall -P 6c 2c
+relax_atoms_cell: cg_n -> lbfgs (py3 port, no quippy Minim)
+PreconLBFGS:   0  17:41:44     -652.584965       0.0007       0.0001
+done relaxing step -1
+done evaluate step -1
+EV  -1 79.52742610916643 -652.5849652385089 [-1.42182594e-02 -1.42182589e-02 -1.43967621e-02 -1.50853507e-15
+  3.69159998e-16 -7.57604454e-17]
+doing volume step -2
+relax_atoms_cell using method cg_n
+symmetry.prep got symmetry group number 194 , international (Hermann-Mauguin) P6_3/mmc , Hall -P 6c 2c
+relax_atoms_cell: cg_n -> lbfgs (py3 port, no quippy Minim)
+PreconLBFGS:   0  17:41:44     -652.539753       0.0044       0.0000
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = np.False_
+INFO:ase.utils.linesearcharmijo:a1 = 0.100, suff_dec = np.False_
+INFO:ase.utils.linesearcharmijo:a1 = 0.038, suff_dec = np.True_
+PreconLBFGS:   1  17:41:44     -652.539755       0.0001       0.0001
+done relaxing step -2
+done evaluate step -2
+EV  -2 77.48826133545757 -652.5397548685714 [-3.03338912e-02 -3.03338907e-02 -3.05458311e-02 -2.58221444e-15
+ -1.40261661e-15  1.01450869e-15]
+doing volume step -3
+relax_atoms_cell using method cg_n
+symmetry.prep got symmetry group number 194 , international (Hermann-Mauguin) P6_3/mmc , Hall -P 6c 2c
+relax_atoms_cell: cg_n -> lbfgs (py3 port, no quippy Minim)
+PreconLBFGS:   0  17:41:44     -652.459481       0.0082       0.0000
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = np.False_
+INFO:ase.utils.linesearcharmijo:a1 = 0.100, suff_dec = np.False_
+INFO:ase.utils.linesearcharmijo:a1 = 0.034, suff_dec = np.True_
+PreconLBFGS:   1  17:41:44     -652.459486       0.0000       0.0002
+done relaxing step -3
+done evaluate step -3
+EV  -3 75.44909656506215 -652.4594857903827 [-4.85955291e-02 -4.85955286e-02 -4.89409282e-02  2.25436191e-15
+ -5.91911885e-16 -2.28507169e-15]
+doing volume step -4
+relax_atoms_cell using method cg_n
+symmetry.prep got symmetry group number 194 , international (Hermann-Mauguin) P6_3/mmc , Hall -P 6c 2c
+relax_atoms_cell: cg_n -> lbfgs (py3 port, no quippy Minim)
+PreconLBFGS:   0  17:41:44     -652.339383       0.0138       0.0000
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = np.False_
+INFO:ase.utils.linesearcharmijo:a1 = 0.100, suff_dec = np.False_
+INFO:ase.utils.linesearcharmijo:a1 = 0.032, suff_dec = np.True_
+PreconLBFGS:   1  17:41:44     -652.339396       0.0002       0.0004
+done relaxing step -4
+done evaluate step -4
+EV  -4 73.40993179050399 -652.3393957784159 [-6.92977630e-02 -6.92977625e-02 -6.99729775e-02  2.29385392e-15
+ -4.42913151e-16 -4.63786272e-15]
+doing volume step -5
+relax_atoms_cell using method cg_n
+symmetry.prep got symmetry group number 194 , international (Hermann-Mauguin) P6_3/mmc , Hall -P 6c 2c
+relax_atoms_cell: cg_n -> lbfgs (py3 port, no quippy Minim)
+PreconLBFGS:   0  17:41:44     -652.173930       0.0199       0.0002
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = np.False_
+INFO:ase.utils.linesearcharmijo:a1 = 0.100, suff_dec = np.False_
+INFO:ase.utils.linesearcharmijo:a1 = 0.033, suff_dec = np.True_
+PreconLBFGS:   1  17:41:44     -652.173957       0.0011       0.0009
+INFO:ase.utils.linesearcharmijo:a1 = 0.150, suff_dec = np.True_
+PreconLBFGS:   2  17:41:44     -652.173993       0.0004       0.0003
+done relaxing step -5
+done evaluate step -5
+EV  -5 71.37074527425284 -652.1739932976215 [-9.30674302e-02 -9.30674297e-02 -9.36373046e-02  2.00731472e-15
+  2.73286162e-15  4.27065477e-15]
+doing volume step 1
+relax_atoms_cell using method cg_n
+symmetry.prep got symmetry group number 194 , international (Hermann-Mauguin) P6_3/mmc , Hall -P 6c 2c
+relax_atoms_cell: cg_n -> lbfgs (py3 port, no quippy Minim)
+PreconLBFGS:   0  17:41:44     -652.586431       0.0039       0.0002
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = np.False_
+INFO:ase.utils.linesearcharmijo:a1 = 0.100, suff_dec = np.True_
+PreconLBFGS:   1  17:41:44     -652.586433       0.0038       0.0003
+INFO:ase.utils.linesearcharmijo:a1 = 0.096, suff_dec = np.True_
+PreconLBFGS:   2  17:41:44     -652.586437       0.0025       0.0001
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = np.True_
+PreconLBFGS:   3  17:41:44     -652.586438       0.0000       0.0000
+done relaxing step 1
+done evaluate step 1
+EV  1 83.60574620572825 -652.58643821135 [ 1.24103441e-02  1.24103446e-02  1.24176949e-02  1.86299194e-15
+  3.46206490e-15 -7.17677787e-15]
+doing volume step 2
+relax_atoms_cell using method cg_n
+symmetry.prep got symmetry group number 194 , international (Hermann-Mauguin) P6_3/mmc , Hall -P 6c 2c
+relax_atoms_cell: cg_n -> lbfgs (py3 port, no quippy Minim)
+PreconLBFGS:   0  17:41:44     -652.549710       0.0049       0.0000
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = np.False_
+INFO:ase.utils.linesearcharmijo:a1 = 0.100, suff_dec = np.False_
+INFO:ase.utils.linesearcharmijo:a1 = 0.045, suff_dec = np.True_
+PreconLBFGS:   1  17:41:44     -652.549712       0.0000       0.0001
+done relaxing step 2
+done evaluate step 2
+EV  2 85.64492042523841 -652.5497124279046 [ 2.34120247e-02  2.34120252e-02  2.32711110e-02 -1.21133449e-16
+  4.30000551e-16 -2.93795699e-15]
+doing volume step 3
+relax_atoms_cell using method cg_n
+symmetry.prep got symmetry group number 194 , international (Hermann-Mauguin) P6_3/mmc , Hall -P 6c 2c
+relax_atoms_cell: cg_n -> lbfgs (py3 port, no quippy Minim)
+PreconLBFGS:   0  17:41:44     -652.492080       0.0064       0.0001
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = np.False_
+INFO:ase.utils.linesearcharmijo:a1 = 0.100, suff_dec = np.False_
+INFO:ase.utils.linesearcharmijo:a1 = 0.053, suff_dec = np.True_
+PreconLBFGS:   1  17:41:44     -652.492085       0.0004       0.0002
+done relaxing step 3
+done evaluate step 3
+EV  3 87.68408516636218 -652.4920847717633 [ 3.30306512e-02  3.30306516e-02  3.27545754e-02 -6.62376319e-16
+ -2.94725210e-16 -3.66244093e-15]
+doing volume step 4
+relax_atoms_cell using method cg_n
+symmetry.prep got symmetry group number 194 , international (Hermann-Mauguin) P6_3/mmc , Hall -P 6c 2c
+relax_atoms_cell: cg_n -> lbfgs (py3 port, no quippy Minim)
+PreconLBFGS:   0  17:41:44     -652.416210       0.0069       0.0001
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = np.False_
+INFO:ase.utils.linesearcharmijo:a1 = 0.100, suff_dec = np.False_
+INFO:ase.utils.linesearcharmijo:a1 = 0.063, suff_dec = np.True_
+PreconLBFGS:   1  17:41:44     -652.416216       0.0010       0.0003
+INFO:ase.utils.linesearcharmijo:a1 = 0.248, suff_dec = np.True_
+PreconLBFGS:   2  17:41:44     -652.416223       0.0001       0.0000
+done relaxing step 4
+done evaluate step 4
+EV  4 89.72323599686037 -652.416223386419 [ 4.12774128e-02  4.12774133e-02  4.12771415e-02 -1.87390678e-15
+ -1.94661575e-15  8.28111913e-18]
+doing volume step 5
+relax_atoms_cell using method cg_n
+symmetry.prep got symmetry group number 194 , international (Hermann-Mauguin) P6_3/mmc , Hall -P 6c 2c
+relax_atoms_cell: cg_n -> lbfgs (py3 port, no quippy Minim)
+PreconLBFGS:   0  17:41:44     -652.324483       0.0072       0.0000
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = np.False_
+INFO:ase.utils.linesearcharmijo:a1 = 0.100, suff_dec = np.False_
+INFO:ase.utils.linesearcharmijo:a1 = 0.053, suff_dec = np.True_
+PreconLBFGS:   1  17:41:44     -652.324488       0.0001       0.0001
+done relaxing step 5
+done evaluate step 5
+EV  5 91.76241473783512 -652.3244883177555 [ 4.85684351e-02  4.85684356e-02  4.84342942e-02 -1.49212849e-15
+ -2.71598311e-16 -1.83667925e-15]
+doing volume step 6
+relax_atoms_cell using method cg_n
+symmetry.prep got symmetry group number 194 , international (Hermann-Mauguin) P6_3/mmc , Hall -P 6c 2c
+relax_atoms_cell: cg_n -> lbfgs (py3 port, no quippy Minim)
+PreconLBFGS:   0  17:41:44     -652.218976       0.0073       0.0001
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = np.False_
+INFO:ase.utils.linesearcharmijo:a1 = 0.100, suff_dec = np.False_
+INFO:ase.utils.linesearcharmijo:a1 = 0.060, suff_dec = np.True_
+PreconLBFGS:   1  17:41:44     -652.218983       0.0003       0.0002
+done relaxing step 6
+done evaluate step 6
+EV  6 93.80157947978103 -652.2189829216989 [ 5.48834485e-02  5.48834489e-02  5.46496084e-02  1.60975946e-15
+ -1.76861881e-15  1.51285133e-15]
+EV_final  17.84268631856321 -163.04349832440536
+EV_final  18.352482947625997 -163.08484894460398
+EV_final  18.862274141265537 -163.11487144759568
+EV_final  19.37206533386439 -163.13493871714286
+EV_final  19.881856527291607 -163.14624130962721
+EV_final  20.391647720299094 -163.14982250979403
+EV_final  20.901436551432063 -163.1466095528375
+EV_final  21.411230106309603 -163.13742810697616
+EV_final  21.921021291590545 -163.12302119294083
+EV_final  22.430808999215092 -163.10405584660475
+EV_final  22.94060368445878 -163.08112207943887
+EV_final  23.450394869945256 -163.0547457304247
+============================================================
+Property calculation output:
+
+
+Summary of computed properties:
+{'hex_diamond_E_vs_V': [(np.float64(17.84268631856321), -163.04349832440536), (np.float64(18.352482947625997), -163.08484894460398), (np.float64(18.862274141265537), -163.11487144759568), (np.float64(19.37206533386439), -163.13493871714286), (np.float64(19.881856527291607), -163.14624130962721), (np.float64(20.391647720299094), -163.14982250979403), (np.float64(20.901436551432063), -163.1466095528375), (np.float64(21.411230106309603), -163.13742810697616), (np.float64(21.921021291590545), -163.12302119294083), (np.float64(22.430808999215092), -163.10405584660475), (np.float64(22.94060368445878), -163.08112207943887), (np.float64(23.450394869945256), -163.0547457304247)]}
+============================================================

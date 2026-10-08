@@ -1,0 +1,208 @@
+Model PACE_f200_full, Test surface-energy-100-relaxed
+Test run at 2026-10-08 17:43
+
+model file: ../../models/PACE_f200_full/model.py
+============================================================
+# ace-jax model for the silicon testing framework (py3 port): /storage/eng/essswb/projects/ace-jax/runs/accuracy_cost/pace_ablation/full/model.yace
+import jax
+jax.config.update("jax_enable_x64", True)
+from ace_jax.calc.point import ACECalculator
+calculator = ACECalculator("/storage/eng/essswb/projects/ace-jax/runs/accuracy_cost/pace_ablation/full/model.yace", skin=0.0)
+no_checkpoint = True
+name = "PACE_f200_full"
+============================================================
+test file: ../../tests/surface-energy-100-relaxed/test.py
+============================================================
+# This script defines a test case which computes one or more physical
+# properties with a given model
+#
+# INPUTS:
+#   model.calculator -- an ase.calculator.Calculator instance
+#     this script can assume the calculator is checkpointed.
+#
+# OUTPUTS:
+#   properties -- dictionary of key/value pairs corresponding
+#     to physical quantities computed by this test
+
+# standard ASE structure generation routines
+from ase.lattice.cubic import Diamond
+
+import ase.io, sys
+
+import numpy as np
+# from pylab import *
+
+# set of utility routines specific this this model/testing framework
+from utilities import relax_atoms, relax_atoms_cell
+
+# the current model
+import model
+
+a0 = 5.44 # initial guess at lattice constant, cell will be relaxed below
+fmax = 0.001 # maximum force following relaxtion [eV/A]
+
+# if not hasattr(model, 'bulk_reference'):
+
+# set up the a
+bulk = Diamond(symbol='Si', latticeconstant=a0, directions=[[1,1,0],[1,-1,0],[0,0,1]])
+
+# specify that we will use model.calculator to compute forces, energies and stresses
+bulk.calc = model.calculator
+# use one of the routines from utilities module to relax the initial
+# unit cell and atomic positions
+bulk = relax_atoms_cell(bulk, tol=fmax, traj_file=None)
+
+# else:
+    # bulk = model.bulk_reference.copy()
+    # bulk.calc = model.calculator
+# set up supercell
+big_bulk = bulk*(1,1,10)
+big_bulk.calc = model.calculator
+def surface_energy(bulk):
+    Nat = bulk.get_global_number_of_atoms()
+
+    # relax atom positions, holding cell fixed
+    # vac = relax_atoms(vac, fmax=fmax)
+
+    # compute surface formation energy as half the difference of bulk and expanded cell
+    print("len(bulk)",len(bulk))
+    ebulk = bulk.get_potential_energy()
+    print('bulk cell energy', ebulk)
+
+    bulk.cell[2,:] -= [0.0,0.0,10.0]
+
+    ase.io.write(sys.stdout, bulk, format='extxyz')
+
+    # relax expanded cell
+    bulk = relax_atoms(bulk, tol=fmax, method='lbfgs', traj_file="model-"+model.name+"-surface-energy-100-relaxed.opt.xyz", use_armijo=False)
+    eexp  = bulk.get_potential_energy()
+
+    ase.io.write(sys.stdout, bulk, format='extxyz')
+
+    print('expanded cell energy', eexp)
+    e_form = 0.5*(eexp - ebulk) / np.linalg.norm(np.cross(bulk.cell[0,:],bulk.cell[1,:]))
+
+    print('relaxed 100 surface formation energy', e_form)
+    return e_form
+
+# dictionary of computed properties - this is output of this test, to
+#   be compared with other models
+E = surface_energy(big_bulk)
+properties = {'surface_energy_100_relaxed': E }
+============================================================
+WARNING: Creating a left-handed coordinate system!
+relax_atoms_cell using method lbfgs_precon
+PreconLBFGS:   0  17:43:05     -652.681813       0.0000       0.0033
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = np.True_
+PreconLBFGS:   1  17:43:05     -652.682509       0.0000       0.0001
+len(bulk) 40
+bulk cell energy -6526.825085547633
+40
+Lattice="3.8535754195441996 5.570526508499719e-16 -4.990949275310305e-16 5.570526508499719e-16 3.8535754195441987 -6.854508993880446e-16 7.058268154260003e-15 9.693739582554085e-15 -64.49778621946993" Properties=species:S:1:pos:R:3 pbc="T T T"
+Si       0.00000000      -0.00000000       0.00000000
+Si       1.92678771      -0.00000000      -1.36244466
+Si       1.92678771       1.92678771      -2.72488931
+Si       3.85357542       1.92678771      -4.08733397
+Si       0.00000000       0.00000000      -5.44977862
+Si       1.92678771       0.00000000      -6.81222328
+Si       1.92678771       1.92678771      -8.17466793
+Si       3.85357542       1.92678771      -9.53711259
+Si       0.00000000       0.00000000     -10.89955724
+Si       1.92678771       0.00000000     -12.26200190
+Si       1.92678771       1.92678771     -13.62444655
+Si       3.85357542       1.92678771     -14.98689121
+Si       0.00000000       0.00000000     -16.34933587
+Si       1.92678771       0.00000000     -17.71178052
+Si       1.92678771       1.92678771     -19.07422518
+Si       3.85357542       1.92678771     -20.43666983
+Si       0.00000000       0.00000000     -21.79911449
+Si       1.92678771       0.00000000     -23.16155914
+Si       1.92678771       1.92678771     -24.52400380
+Si       3.85357542       1.92678771     -25.88644845
+Si       0.00000000       0.00000000     -27.24889311
+Si       1.92678771       0.00000000     -28.61133777
+Si       1.92678771       1.92678771     -29.97378242
+Si       3.85357542       1.92678771     -31.33622708
+Si       0.00000000       0.00000000     -32.69867173
+Si       1.92678771       0.00000000     -34.06111639
+Si       1.92678771       1.92678771     -35.42356104
+Si       3.85357542       1.92678771     -36.78600570
+Si       0.00000000       0.00000000     -38.14845035
+Si       1.92678771       0.00000000     -39.51089501
+Si       1.92678771       1.92678771     -40.87333966
+Si       3.85357542       1.92678771     -42.23578432
+Si       0.00000000       0.00000000     -43.59822898
+Si       1.92678771       0.00000000     -44.96067363
+Si       1.92678771       1.92678771     -46.32311829
+Si       3.85357542       1.92678771     -47.68556294
+Si       0.00000000       0.00000000     -49.04800760
+Si       1.92678771       0.00000000     -50.41045225
+Si       1.92678771       1.92678771     -51.77289691
+Si       3.85357542       1.92678771     -53.13534156
+PreconLBFGS:   0  17:43:08    -6523.126315       0.1420
+PreconLBFGS:   1  17:43:08    -6523.130125       0.0775
+PreconLBFGS:   2  17:43:08    -6523.131391       0.0492
+PreconLBFGS:   3  17:43:08    -6523.131922       0.0321
+PreconLBFGS:   4  17:43:08    -6523.132120       0.0240
+PreconLBFGS:   5  17:43:08    -6523.132232       0.0149
+PreconLBFGS:   6  17:43:08    -6523.132302       0.0117
+PreconLBFGS:   7  17:43:08    -6523.132341       0.0075
+PreconLBFGS:   8  17:43:08    -6523.132366       0.0056
+PreconLBFGS:   9  17:43:08    -6523.132384       0.0052
+PreconLBFGS:  10  17:43:08    -6523.132396       0.0047
+PreconLBFGS:  11  17:43:08    -6523.132405       0.0034
+PreconLBFGS:  12  17:43:08    -6523.132411       0.0026
+PreconLBFGS:  13  17:43:08    -6523.132415       0.0024
+PreconLBFGS:  14  17:43:08    -6523.132417       0.0010
+PreconLBFGS:  15  17:43:08    -6523.132418       0.0008
+40
+Lattice="3.8535754195441996 5.570526508499719e-16 -4.990949275310305e-16 5.570526508499719e-16 3.8535754195441987 -6.854508993880446e-16 7.058268154260003e-15 9.693739582554085e-15 -64.49778621946993" Properties=species:S:1:pos:R:3 pbc="T T T"
+Si       0.00000000       0.00000000       0.03604242
+Si       1.92678771      -0.00000000      -1.35017799
+Si       1.92678771       1.92678771      -2.72712437
+Si       3.85357542       1.92678771      -4.08148106
+Si       0.00000000       0.00000000      -5.45546726
+Si       1.92678771      -0.00000000      -6.81749523
+Si       1.92678771       1.92678771      -8.18000226
+Si       3.85357542       1.92678771      -9.54213715
+Si       0.00000000       0.00000000     -10.90433633
+Si       1.92678771      -0.00000000     -12.26654859
+Si       1.92678771       1.92678771     -13.62865809
+Si       3.85357542       1.92678771     -14.99073720
+Si       0.00000000       0.00000000     -16.35284630
+Si       1.92678771       0.00000000     -17.71485315
+Si       1.92678771       1.92678771     -19.07690715
+Si       3.85357542       1.92678771     -20.43892242
+Si       0.00000000       0.00000000     -21.80092285
+Si       1.92678771      -0.00000000     -23.16289142
+Si       1.92678771       1.92678771     -24.52477778
+Si       3.85357542       1.92678771     -25.88668201
+Si       0.00000000       0.00000000     -27.24865955
+Si       1.92678771       0.00000000     -28.61056379
+Si       1.92678771       1.92678771     -29.97245015
+Si       3.85357542       1.92678771     -31.33441872
+Si       0.00000000       0.00000000     -32.69641915
+Si       1.92678771       0.00000000     -34.05843441
+Si       1.92678771       1.92678771     -35.42048841
+Si       3.85357542       1.92678771     -36.78249526
+Si       0.00000000       0.00000000     -38.14460436
+Si       1.92678771       0.00000000     -39.50668347
+Si       1.92678771       1.92678771     -40.86879297
+Si       3.85357542       1.92678771     -42.23100524
+Si       0.00000000       0.00000000     -43.59320441
+Si       1.92678771       0.00000000     -44.95533930
+Si       1.92678771       1.92678771     -46.31784634
+Si       3.85357542       1.92678771     -47.67987431
+Si       0.00000000       0.00000000     -49.05386050
+Si       1.92678771       0.00000000     -50.40821719
+Si       1.92678771       1.92678771     -51.78516358
+Si       3.85357542       1.92678771     -53.17138399
+expanded cell energy -6523.132417585108
+relaxed 100 surface formation energy 0.12433189030775949
+============================================================
+Property calculation output:
+
+
+Summary of computed properties:
+{'surface_energy_100_relaxed': np.float64(0.12433189030775949)}
+============================================================

@@ -3,3 +3,8 @@ bunzip2: Output file gp_iter6_sparse9k.xml.sparseX.GAP_2017_6_17_60_4_3_56_1651 
 bunzip2: Output file gp_iter6_sparse9k.xml.sparseX.GAP_2017_6_17_60_4_3_56_1651 already exists.
 bunzip2: Output file gp_iter6_sparse9k.xml.sparseX.GAP_2017_6_17_60_4_3_56_1651 already exists.
 bunzip2: Output file gp_iter6_sparse9k.xml.sparseX.GAP_2017_6_17_60_4_3_56_1651 already exists.
+FAIL interstitial-energy
+FAIL phonon_diamond
+OK   grain_boundary_112_Sigma3_tilt
+OK   stacking-fault-surface
+OK   vacancy-path-ref

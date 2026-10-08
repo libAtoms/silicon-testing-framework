@@ -1,0 +1,192 @@
+Model ACE_pshape_poly_lr200, Test vacancy-energy
+Test run at 2026-10-08 17:42
+
+model file: ../../models/ACE_pshape_poly_lr200/model.py
+============================================================
+# ace-jax model for the silicon testing framework (py3 port): /storage/eng/essswb/projects/ace-jax/runs/accuracy_cost/pace_shape/md10_lr200/model.npz
+import jax
+jax.config.update("jax_enable_x64", True)
+from ace_jax.calc.point import ACECalculator
+calculator = ACECalculator("/storage/eng/essswb/projects/ace-jax/runs/accuracy_cost/pace_shape/md10_lr200/model.npz", skin=0.0)
+no_checkpoint = True
+name = "ACE_pshape_poly_lr200"
+============================================================
+test file: ../../tests/vacancy-energy/test.py
+============================================================
+# This script defines a test case which computes one or more physical
+# properties with a given model
+#
+# INPUTS:
+#   model.calculator -- an ase.calculator.Calculator instance
+#     this script can assume the calculator is checkpointed.
+#
+# OUTPUTS:
+#   properties -- dictionary of key/value pairs corresponding
+#     to physical quantities computed by this test
+
+# standard ASE structure generation routines
+from ase.lattice.cubic import Diamond
+from ase.neighborlist import NeighborList
+from numpy import dot, sum, amax
+from math import sqrt
+
+try:
+    from quippy import Potential
+except ImportError:          # py3 port: only isinstance checks
+    class Potential: pass
+# set of utility routines specific this this model/testing framework
+from utilities import relax_atoms, relax_atoms_cell
+
+# the current model
+import model
+
+a0 = 5.44 # initial guess at lattice constant, cell will be relaxed below
+fmax = 1e-3 # maximum force following relaxtion [eV/A]
+N = 3 # number of unit cells in each direction
+remove_index = 0 # which atom to remove
+
+if not hasattr(model, 'bulk_reference_216'):
+    # set up the a
+    bulk = Diamond(symbol='Si', latticeconstant=a0)
+
+    # specify that we will use model.calculator to compute forces, energies and stresses
+    bulk.calc = model.calculator
+    # use one of the routines from utilities module to relax the initial
+    # unit cell and atomic positions
+    bulk = relax_atoms_cell(bulk, tol=fmax, traj_file=None)
+    bulk *= (N, N, N)
+    bulk_energy = bulk.get_potential_energy()
+else:
+    bulk = model.bulk_reference_216
+    bulk_energy = bulk.get_potential_energy()
+
+def vacancy_energy(bulk, remove_index=0):
+    Nat = bulk.get_global_number_of_atoms()
+    vac = bulk.copy()
+    vac.calc = bulk.calc
+    nl = NeighborList([a0*sqrt(3.0)/4*0.6]*len(bulk), self_interaction=False, bothways=True)
+    nl.update(bulk)
+    indices, offsets = nl.get_neighbors(remove_index)
+    offset_factor=0.13
+    for i, offset in zip(indices, offsets):
+       ri = vac.positions[remove_index] - (vac.positions[i] + dot(offset, vac.get_cell()))
+       vac.positions[i] += offset_factor*ri
+       offset_factor += 0.01
+
+    del vac[remove_index] # remove an atom to introduce a vacancy
+
+    # perturb positions
+    vac.rattle(0.1)
+
+    ##
+    try:
+        model.calculator.set(local_gap_error='local_gap_error')
+        vac.get_potential_energy()
+        unrelaxed_local_gap_error_max = amax(model.calculator.results['local_gap_error'])
+        unrelaxed_local_gap_error_sum = sum(model.calculator.results['local_gap_error'])
+    except:
+        unrelaxed_local_gap_error_max = None
+        unrelaxed_local_gap_error_sum = None
+    if isinstance(model, Potential):
+        model.calculator.set(local_gap_error='')
+
+    # relax atom positions, holding cell fixed
+    vac = relax_atoms(vac, tol=fmax, traj_file="model-"+model.name+"-test-vacancy-energy.opt.xyz")
+
+    vac.write("model-"+model.name+"test-vacancy-energy-relaxed.xyz")
+
+    ##
+    try:
+        model.calculator.set(local_gap_error='local_gap_error')
+        vac.get_potential_energy()
+        relaxed_local_gap_error_max = amax(model.calculator.results['local_gap_error'])
+        relaxed_local_gap_error_sum = sum(model.calculator.results['local_gap_error'])
+    except:
+        relaxed_local_gap_error_max = None
+        relaxed_local_gap_error_sum = None
+    if isinstance(model, Potential):
+        model.calculator.set(local_gap_error='')
+    ##
+
+    # compute vacancy formation energy as difference of bulk and vac energies
+    print('bulk cell energy', bulk_energy)
+    print('vacancy cell energy', vac.get_potential_energy())
+    e_form = vac.get_potential_energy() - bulk_energy*vac.get_global_number_of_atoms()/bulk.get_global_number_of_atoms()
+    print('vacancy formation energy', e_form)
+    return (e_form, unrelaxed_local_gap_error_max, unrelaxed_local_gap_error_sum, relaxed_local_gap_error_max, relaxed_local_gap_error_sum)
+
+# dictionary of computed properties - this is output of this test, to
+#   be compared with other models
+
+(e_form, unrelaxed_local_gap_error_max, unrelaxed_local_gap_error_sum, relaxed_local_gap_error_max, relaxed_local_gap_error_sum) = vacancy_energy(bulk, remove_index=remove_index)
+properties = {'vacancy_energy': e_form,
+              'vacancy_unrelaxed_local_gap_error_max' : unrelaxed_local_gap_error_max,
+              'vacancy_unrelaxed_local_gap_error_sum' : unrelaxed_local_gap_error_sum,
+              'vacancy_relaxed_local_gap_error_max' : relaxed_local_gap_error_max,
+              'vacancy_relaxed_local_gap_error_sum' : relaxed_local_gap_error_sum }
+============================================================
+relax_atoms_cell using method lbfgs_precon
+PreconLBFGS:   0  17:42:13    -1305.396923       0.0000       0.0068
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = np.True_
+PreconLBFGS:   1  17:42:13    -1305.403590       0.0000       0.0001
+PreconLBFGS:   0  17:42:18   -35036.302517      15.6637
+INFO:ase.utils.linesearcharmijo:a1 = 0.038, suff_dec = np.True_
+PreconLBFGS:   1  17:42:18   -35042.864046      11.4982
+INFO:ase.utils.linesearcharmijo:a1 = 0.095, suff_dec = np.True_
+PreconLBFGS:   2  17:42:18   -35051.329577      14.2569
+INFO:ase.utils.linesearcharmijo:a1 = 0.062, suff_dec = np.True_
+PreconLBFGS:   3  17:42:18   -35056.126562      10.8255
+INFO:ase.utils.linesearcharmijo:a1 = 0.070, suff_dec = np.True_
+PreconLBFGS:   4  17:42:18   -35060.679945      11.3788
+INFO:ase.utils.linesearcharmijo:a1 = 0.088, suff_dec = np.True_
+PreconLBFGS:   5  17:42:18   -35064.950058       8.9232
+INFO:ase.utils.linesearcharmijo:a1 = 0.073, suff_dec = np.True_
+PreconLBFGS:   6  17:42:19   -35067.657911       8.5088
+INFO:ase.utils.linesearcharmijo:a1 = 0.114, suff_dec = np.True_
+PreconLBFGS:   7  17:42:19   -35070.687754       7.1431
+INFO:ase.utils.linesearcharmijo:a1 = 0.124, suff_dec = np.True_
+PreconLBFGS:   8  17:42:19   -35072.815023       6.3214
+INFO:ase.utils.linesearcharmijo:a1 = 0.140, suff_dec = np.True_
+PreconLBFGS:   9  17:42:19   -35074.540083       5.4779
+INFO:ase.utils.linesearcharmijo:a1 = 0.170, suff_dec = np.True_
+PreconLBFGS:  10  17:42:19   -35076.057598       4.6849
+INFO:ase.utils.linesearcharmijo:a1 = 0.213, suff_dec = np.True_
+PreconLBFGS:  11  17:42:19   -35077.353358       3.8307
+INFO:ase.utils.linesearcharmijo:a1 = 0.318, suff_dec = np.True_
+PreconLBFGS:  12  17:42:19   -35078.502862       2.8748
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
+PreconLBFGS:  13  17:42:19   -35079.575269       0.9479
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
+PreconLBFGS:  14  17:42:19   -35079.659712       0.6178
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
+PreconLBFGS:  15  17:42:19   -35079.702540       0.3740
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
+PreconLBFGS:  16  17:42:20   -35079.729199       0.0867
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
+PreconLBFGS:  17  17:42:20   -35079.732718       0.0601
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
+PreconLBFGS:  18  17:42:20   -35079.734283       0.0384
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
+PreconLBFGS:  19  17:42:20   -35079.734786       0.0228
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
+PreconLBFGS:  20  17:42:20   -35079.734947       0.0146
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
+PreconLBFGS:  21  17:42:20   -35079.735011       0.0074
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
+PreconLBFGS:  22  17:42:20   -35079.735028       0.0044
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
+PreconLBFGS:  23  17:42:20   -35079.735035       0.0028
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
+PreconLBFGS:  24  17:42:20   -35079.735039       0.0025
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
+PreconLBFGS:  25  17:42:20   -35079.735041       0.0009
+bulk cell energy -35245.89694065316
+vacancy cell energy -35079.73504059346
+vacancy formation energy 2.9864512603744515
+============================================================
+Property calculation output:
+
+
+Summary of computed properties:
+{'vacancy_energy': 2.9864512603744515, 'vacancy_unrelaxed_local_gap_error_max': None, 'vacancy_unrelaxed_local_gap_error_sum': None, 'vacancy_relaxed_local_gap_error_max': None, 'vacancy_relaxed_local_gap_error_sum': None}
+============================================================
