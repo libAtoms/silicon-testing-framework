@@ -83,6 +83,21 @@ print('='*60)
 sys.stdout.write(open(test_file).read())
 print('='*60)
 
+# py3 port: ASE's extxyz writer also writes the attached calculator's results, and the tests
+# share one calculator across structures of different sizes (stale per-atom arrays, e.g. 216 vs
+# 217 atoms).  These writes are logs only, so write calculator-free copies.
+import ase.io as _aio
+_ase_write = _aio.write
+def _write_no_calc(fileobj, images, *a, **k):
+    def strip(at):
+        c = at.copy(); c.calc = None; return c
+    if isinstance(images, (list, tuple)):
+        images = [strip(x) for x in images]
+    elif hasattr(images, 'get_positions'):
+        images = strip(images)
+    return _ase_write(fileobj, images, *a, **k)
+_aio.write = _write_no_calc
+
 import model # import and run the current model
 
 # adapt model to test, e.g. to set output directory name

@@ -1,0 +1,410 @@
+Model GAP18_py3, Test interstitial-energy
+Test run at 2026-10-08 17:15
+
+model file: ../../models/GAP18_py3/model.py
+============================================================
+# GAP-18 (Bartok et al. PRX 2018) for validating the py3 port against models/GAP's stored results.
+import os
+from quippy.potential import Potential
+_d = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'GAP')
+if os.path.exists(os.path.join(_d, 'gp_iter6_sparse9k.xml.sparseX.GAP_2017_6_17_60_4_3_56_1651.bz2')):
+    os.system('cd %s && bunzip2 -k gp_iter6_sparse9k.xml.sparseX.GAP_2017_6_17_60_4_3_56_1651.bz2' % _d)
+_cwd = os.getcwd(); os.chdir(_d)
+try:
+    calculator = Potential(init_args='Potential xml_label="GAP_2017_6_17_60_4_3_56_165"', param_filename='gp_iter6_sparse9k.xml')
+finally:
+    os.chdir(_cwd)
+no_checkpoint = True
+name = 'GAP18_py3'
+============================================================
+test file: ../../tests/interstitial-energy/test.py
+============================================================
+# This script defines a test case which computes one or more physical
+# properties with a given model
+#
+# INPUTS:
+#   model.calculator -- an ase.calculator.Calculator instance
+#     this script can assume the calculator is checkpointed.
+#
+# OUTPUTS:
+#   properties -- dictionary of key/value pairs corresponding
+#     to physical quantities computed by this test
+
+# standard ASE structure generation routines
+from ase.lattice.cubic import Diamond
+from ase import Atom
+import numpy as np
+
+import ase.io, sys
+
+# set of utility routines specific this this model/testing framework
+from utilities import relax_atoms, relax_atoms_cell
+
+# the current model
+import model
+
+a0 = 5.44 # initial guess at lattice constant, cell will be relaxed below
+tol = 3e-3 # maximum force following relaxtion [eV/A]
+N = 3 # number of unit cells in each direction
+
+if not hasattr(model, 'bulk_reference_216'):
+    # set up the a
+    bulk = Diamond(symbol='Si', latticeconstant=a0)
+
+    # specify that we will use model.calculator to compute forces, energies and stresses
+    bulk.calc = model.calculator
+    # use one of the routines from utilities module to relax the initial
+    # unit cell and atomic positions
+    bulk = relax_atoms_cell(bulk, tol=tol, traj_file=None)
+    bulk *= (N, N, N)
+    bulk_energy = bulk.get_potential_energy()
+else:
+    bulk = model.bulk_reference_216
+    bulk_energy = bulk.get_potential_energy()
+
+def tetrahedral_interstitial_energy(bulk):
+    Nat = bulk.get_global_number_of_atoms()
+    int_struct = bulk.copy()
+    int_struct.calc = bulk.calc
+    # add an atom to introduce an interstitial
+    int_struct.append(Atom('Si', (0.001, 0.002, 5.44/2.0+0.003)))
+
+    ase.io.write(sys.stdout, int_struct, format='extxyz')
+    # relax atom positions, holding cell fixed
+    int_struct = relax_atoms(int_struct, tol=tol, traj_file="model-"+model.name+"-test-interstitial-tetrahedral.opt.xyz")
+    ase.io.write(sys.stdout, int_struct, format='extxyz')
+
+    # compute formation energy as difference of bulk and int energies
+    print('bulk cell energy', bulk_energy)
+    print('interstitial cell energy', int_struct.get_potential_energy())
+    e_form = int_struct.get_potential_energy() - bulk_energy*((Nat+1.0)/Nat)
+    print('interstitial formation energy', e_form)
+    return e_form
+
+def dumbbell_interstitial_energy(bulk):
+    Nat = bulk.get_global_number_of_atoms()
+    int_struct = bulk.copy()
+    int_struct.calc = bulk.calc
+    # add an atom to introduce an interstitial
+    int_struct.append(Atom('Si', (-0.5, 0.5, 5.44/2.0+1.0)))
+    p = int_struct.get_positions()
+    p[149,0] -= 1.0
+    p[149,1] += 1.0
+    p[149,2] -= 0.5
+    int_struct.set_positions(p)
+
+    ase.io.write(sys.stdout, int_struct, format='extxyz')
+    # relax atom positions, holding cell fixed
+    int_struct = relax_atoms(int_struct, tol=tol, traj_file="model-"+model.name+"-test-interstitial-dumbbell.opt.xyz")
+    ase.io.write(sys.stdout, int_struct, format='extxyz')
+
+    # compute formation energy as difference of bulk and int energies
+    print('bulk cell energy', bulk_energy)
+    print('interstitial cell energy', int_struct.get_potential_energy())
+    e_form = int_struct.get_potential_energy() - bulk_energy*((Nat+1.0)/Nat)
+    print('interstitial formation energy', e_form)
+    return e_form
+
+
+def hexagonal_interstitial_energy(bulk):
+    Nat = bulk.get_global_number_of_atoms()
+    int_struct = bulk.copy()
+    int_struct.calc = bulk.calc
+    # add an atom to introduce an interstitial
+    pos = int_struct.get_positions()
+    int_pos = (pos[83,:] + pos[101,:] + pos[105,:] + pos[106,:] + pos[108,:] + pos[176,:])/6.0
+
+    print("int_pos ", int_pos)
+    int_struct.append(Atom('Si', int_pos))
+
+    rot_mat = np.zeros( (3,3) )
+    rot_mat[0,:] = (1.0/np.sqrt(2.0), -1.0/np.sqrt(2.0), 0.0)
+    rot_mat[1,:] = (1.0/np.sqrt(6.0), 1.0/np.sqrt(6.0), -2.0/np.sqrt(6.0))
+    rot_mat[2,:] = (1.0/np.sqrt(3.0), 1.0/np.sqrt(3.0), 1.0/np.sqrt(3.0))
+    cell = np.dot(int_struct.get_cell(), rot_mat.T)
+    int_struct.set_cell(cell, scale_atoms=True)
+
+    int_struct.arrays['move_mask_3'] = np.ones( (len(int_struct), 3), dtype=int )
+    int_struct.arrays['move_mask_3'][len(int_struct)-1,2] = 0
+
+    ase.io.write(sys.stdout, int_struct, format='extxyz')
+    # relax atom positions, holding cell fixed
+    int_struct = relax_atoms(int_struct, tol=tol, traj_file="model-"+model.name+"-test-interstitial-hexagonal.opt.xyz", method='cg_n')
+    ase.io.write(sys.stdout, int_struct, format='extxyz')
+
+    # compute formation energy as difference of bulk and int energies
+    print('bulk cell energy', bulk_energy)
+    print('interstitial cell energy', int_struct.get_potential_energy())
+    e_form = int_struct.get_potential_energy() - bulk_energy*((Nat+1.0)/Nat)
+    print('interstitial formation energy', e_form)
+    return e_form
+
+# dictionary of computed properties - this is output of this test, to
+#   be compared with other models
+properties = {'tetrahedral_interstitial_energy':
+                tetrahedral_interstitial_energy(bulk),
+              'hexagonal_interstitial_energy':
+                hexagonal_interstitial_energy(bulk),
+              'dumbbell_interstitial_energy':
+                dumbbell_interstitial_energy(bulk)}
+============================================================
+relax_atoms_cell using method lbfgs_precon
+PreconLBFGS:   0  17:15:56    -1305.415044       0.0000       0.0065
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = np.True_
+PreconLBFGS:   1  17:15:57    -1305.421038       0.0000       0.0000
+217
+Lattice="16.38289693740854 5.994928886406354e-15 5.887927330038874e-15 5.994928886406354e-15 16.38289693740854 6.0859620068171865e-15 5.887927330038874e-15 6.0859620068171865e-15 16.38289693740854" Properties=species:S:1:pos:R:3 pbc="T T T"
+Si       0.00000000      -0.00000000       0.00000000
+Si       1.36524141       1.36524141       1.36524141
+Si       2.73048282       2.73048282       0.00000000
+Si       4.09572423       4.09572423       1.36524141
+Si       2.73048282      -0.00000000       2.73048282
+Si       4.09572423       1.36524141       4.09572423
+Si       0.00000000       2.73048282       2.73048282
+Si       1.36524141       4.09572423       4.09572423
+Si       0.00000000      -0.00000000       5.46096565
+Si       1.36524141       1.36524141       6.82620706
+Si       2.73048282       2.73048282       5.46096565
+Si       4.09572423       4.09572423       6.82620706
+Si       2.73048282      -0.00000000       8.19144847
+Si       4.09572423       1.36524141       9.55668988
+Si       0.00000000       2.73048282       8.19144847
+Si       1.36524141       4.09572423       9.55668988
+Si       0.00000000      -0.00000000      10.92193129
+Si       1.36524141       1.36524141      12.28717270
+Si       2.73048282       2.73048282      10.92193129
+Si       4.09572423       4.09572423      12.28717270
+Si       2.73048282      -0.00000000      13.65241411
+Si       4.09572423       1.36524141      15.01765553
+Si       0.00000000       2.73048282      13.65241411
+Si       1.36524141       4.09572423      15.01765553
+Si       0.00000000       5.46096565       0.00000000
+Si       1.36524141       6.82620706       1.36524141
+Si       2.73048282       8.19144847       0.00000000
+Si       4.09572423       9.55668988       1.36524141
+Si       2.73048282       5.46096565       2.73048282
+Si       4.09572423       6.82620706       4.09572423
+Si       0.00000000       8.19144847       2.73048282
+Si       1.36524141       9.55668988       4.09572423
+Si       0.00000000       5.46096565       5.46096565
+Si       1.36524141       6.82620706       6.82620706
+Si       2.73048282       8.19144847       5.46096565
+Si       4.09572423       9.55668988       6.82620706
+Si       2.73048282       5.46096565       8.19144847
+Si       4.09572423       6.82620706       9.55668988
+Si       0.00000000       8.19144847       8.19144847
+Si       1.36524141       9.55668988       9.55668988
+Si       0.00000000       5.46096565      10.92193129
+Si       1.36524141       6.82620706      12.28717270
+Si       2.73048282       8.19144847      10.92193129
+Si       4.09572423       9.55668988      12.28717270
+Si       2.73048282       5.46096565      13.65241411
+Si       4.09572423       6.82620706      15.01765553
+Si       0.00000000       8.19144847      13.65241411
+Si       1.36524141       9.55668988      15.01765553
+Si       0.00000000      10.92193129       0.00000000
+Si       1.36524141      12.28717270       1.36524141
+Si       2.73048282      13.65241411       0.00000000
+Si       4.09572423      15.01765553       1.36524141
+Si       2.73048282      10.92193129       2.73048282
+Si       4.09572423      12.28717270       4.09572423
+Si       0.00000000      13.65241411       2.73048282
+Si       1.36524141      15.01765553       4.09572423
+Si       0.00000000      10.92193129       5.46096565
+Si       1.36524141      12.28717270       6.82620706
+Si       2.73048282      13.65241411       5.46096565
+Si       4.09572423      15.01765553       6.82620706
+Si       2.73048282      10.92193129       8.19144847
+Si       4.09572423      12.28717270       9.55668988
+Si       0.00000000      13.65241411       8.19144847
+Si       1.36524141      15.01765553       9.55668988
+Si       0.00000000      10.92193129      10.92193129
+Si       1.36524141      12.28717270      12.28717270
+Si       2.73048282      13.65241411      10.92193129
+Si       4.09572423      15.01765553      12.28717270
+Si       2.73048282      10.92193129      13.65241411
+Si       4.09572423      12.28717270      15.01765553
+Si       0.00000000      13.65241411      13.65241411
+Si       1.36524141      15.01765553      15.01765553
+Si       5.46096565      -0.00000000       0.00000000
+Si       6.82620706       1.36524141       1.36524141
+Si       8.19144847       2.73048282       0.00000000
+Si       9.55668988       4.09572423       1.36524141
+Si       8.19144847      -0.00000000       2.73048282
+Si       9.55668988       1.36524141       4.09572423
+Si       5.46096565       2.73048282       2.73048282
+Si       6.82620706       4.09572423       4.09572423
+Si       5.46096565      -0.00000000       5.46096565
+Si       6.82620706       1.36524141       6.82620706
+Si       8.19144847       2.73048282       5.46096565
+Si       9.55668988       4.09572423       6.82620706
+Si       8.19144847      -0.00000000       8.19144847
+Si       9.55668988       1.36524141       9.55668988
+Si       5.46096565       2.73048282       8.19144847
+Si       6.82620706       4.09572423       9.55668988
+Si       5.46096565      -0.00000000      10.92193129
+Si       6.82620706       1.36524141      12.28717270
+Si       8.19144847       2.73048282      10.92193129
+Si       9.55668988       4.09572423      12.28717270
+Si       8.19144847      -0.00000000      13.65241411
+Si       9.55668988       1.36524141      15.01765553
+Si       5.46096565       2.73048282      13.65241411
+Si       6.82620706       4.09572423      15.01765553
+Si       5.46096565       5.46096565       0.00000000
+Si       6.82620706       6.82620706       1.36524141
+Si       8.19144847       8.19144847       0.00000000
+Si       9.55668988       9.55668988       1.36524141
+Si       8.19144847       5.46096565       2.73048282
+Si       9.55668988       6.82620706       4.09572423
+Si       5.46096565       8.19144847       2.73048282
+Si       6.82620706       9.55668988       4.09572423
+Si       5.46096565       5.46096565       5.46096565
+Si       6.82620706       6.82620706       6.82620706
+Si       8.19144847       8.19144847       5.46096565
+Si       9.55668988       9.55668988       6.82620706
+Si       8.19144847       5.46096565       8.19144847
+Si       9.55668988       6.82620706       9.55668988
+Si       5.46096565       8.19144847       8.19144847
+Si       6.82620706       9.55668988       9.55668988
+Si       5.46096565       5.46096565      10.92193129
+Si       6.82620706       6.82620706      12.28717270
+Si       8.19144847       8.19144847      10.92193129
+Si       9.55668988       9.55668988      12.28717270
+Si       8.19144847       5.46096565      13.65241411
+Si       9.55668988       6.82620706      15.01765553
+Si       5.46096565       8.19144847      13.65241411
+Si       6.82620706       9.55668988      15.01765553
+Si       5.46096565      10.92193129       0.00000000
+Si       6.82620706      12.28717270       1.36524141
+Si       8.19144847      13.65241411       0.00000000
+Si       9.55668988      15.01765553       1.36524141
+Si       8.19144847      10.92193129       2.73048282
+Si       9.55668988      12.28717270       4.09572423
+Si       5.46096565      13.65241411       2.73048282
+Si       6.82620706      15.01765553       4.09572423
+Si       5.46096565      10.92193129       5.46096565
+Si       6.82620706      12.28717270       6.82620706
+Si       8.19144847      13.65241411       5.46096565
+Si       9.55668988      15.01765553       6.82620706
+Si       8.19144847      10.92193129       8.19144847
+Si       9.55668988      12.28717270       9.55668988
+Si       5.46096565      13.65241411       8.19144847
+Si       6.82620706      15.01765553       9.55668988
+Si       5.46096565      10.92193129      10.92193129
+Si       6.82620706      12.28717270      12.28717270
+Si       8.19144847      13.65241411      10.92193129
+Si       9.55668988      15.01765553      12.28717270
+Si       8.19144847      10.92193129      13.65241411
+Si       9.55668988      12.28717270      15.01765553
+Si       5.46096565      13.65241411      13.65241411
+Si       6.82620706      15.01765553      15.01765553
+Si      10.92193129      -0.00000000       0.00000000
+Si      12.28717270       1.36524141       1.36524141
+Si      13.65241411       2.73048282       0.00000000
+Si      15.01765553       4.09572423       1.36524141
+Si      13.65241411      -0.00000000       2.73048282
+Si      15.01765553       1.36524141       4.09572423
+Si      10.92193129       2.73048282       2.73048282
+Si      12.28717270       4.09572423       4.09572423
+Si      10.92193129      -0.00000000       5.46096565
+Si      12.28717270       1.36524141       6.82620706
+Si      13.65241411       2.73048282       5.46096565
+Si      15.01765553       4.09572423       6.82620706
+Si      13.65241411      -0.00000000       8.19144847
+Si      15.01765553       1.36524141       9.55668988
+Si      10.92193129       2.73048282       8.19144847
+Si      12.28717270       4.09572423       9.55668988
+Si      10.92193129      -0.00000000      10.92193129
+Si      12.28717270       1.36524141      12.28717270
+Si      13.65241411       2.73048282      10.92193129
+Si      15.01765553       4.09572423      12.28717270
+Si      13.65241411      -0.00000000      13.65241411
+Si      15.01765553       1.36524141      15.01765553
+Si      10.92193129       2.73048282      13.65241411
+Si      12.28717270       4.09572423      15.01765553
+Si      10.92193129       5.46096565       0.00000000
+Si      12.28717270       6.82620706       1.36524141
+Si      13.65241411       8.19144847       0.00000000
+Si      15.01765553       9.55668988       1.36524141
+Si      13.65241411       5.46096565       2.73048282
+Si      15.01765553       6.82620706       4.09572423
+Si      10.92193129       8.19144847       2.73048282
+Si      12.28717270       9.55668988       4.09572423
+Si      10.92193129       5.46096565       5.46096565
+Si      12.28717270       6.82620706       6.82620706
+Si      13.65241411       8.19144847       5.46096565
+Si      15.01765553       9.55668988       6.82620706
+Si      13.65241411       5.46096565       8.19144847
+Si      15.01765553       6.82620706       9.55668988
+Si      10.92193129       8.19144847       8.19144847
+Si      12.28717270       9.55668988       9.55668988
+Si      10.92193129       5.46096565      10.92193129
+Si      12.28717270       6.82620706      12.28717270
+Si      13.65241411       8.19144847      10.92193129
+Si      15.01765553       9.55668988      12.28717270
+Si      13.65241411       5.46096565      13.65241411
+Si      15.01765553       6.82620706      15.01765553
+Si      10.92193129       8.19144847      13.65241411
+Si      12.28717270       9.55668988      15.01765553
+Si      10.92193129      10.92193129       0.00000000
+Si      12.28717270      12.28717270       1.36524141
+Si      13.65241411      13.65241411       0.00000000
+Si      15.01765553      15.01765553       1.36524141
+Si      13.65241411      10.92193129       2.73048282
+Si      15.01765553      12.28717270       4.09572423
+Si      10.92193129      13.65241411       2.73048282
+Si      12.28717270      15.01765553       4.09572423
+Si      10.92193129      10.92193129       5.46096565
+Si      12.28717270      12.28717270       6.82620706
+Si      13.65241411      13.65241411       5.46096565
+Si      15.01765553      15.01765553       6.82620706
+Si      13.65241411      10.92193129       8.19144847
+Si      15.01765553      12.28717270       9.55668988
+Si      10.92193129      13.65241411       8.19144847
+Si      12.28717270      15.01765553       9.55668988
+Si      10.92193129      10.92193129      10.92193129
+Si      12.28717270      12.28717270      12.28717270
+Si      13.65241411      13.65241411      10.92193129
+Si      15.01765553      15.01765553      12.28717270
+Si      13.65241411      10.92193129      13.65241411
+Si      15.01765553      12.28717270      15.01765553
+Si      10.92193129      13.65241411      13.65241411
+Si      12.28717270      15.01765553      15.01765553
+Si       0.00100000       0.00200000       2.72300000
+PreconLBFGS:   0  17:16:06   -35405.365254       1.2031
+INFO:ase.utils.linesearcharmijo:a1 = 0.370, suff_dec = np.True_
+PreconLBFGS:   1  17:16:20   -35405.634060       0.6747
+INFO:ase.utils.linesearcharmijo:a1 = 0.474, suff_dec = np.True_
+PreconLBFGS:   2  17:16:29   -35405.795253       0.3953
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
+PreconLBFGS:   3  17:16:38   -35405.863361       0.0750
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
+PreconLBFGS:   4  17:16:47   -35405.867751       0.0559
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
+PreconLBFGS:   5  17:16:57   -35405.872046       0.0207
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
+PreconLBFGS:   6  17:17:06   -35405.872307       0.0106
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
+PreconLBFGS:   7  17:17:15   -35405.872397       0.0049
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
+PreconLBFGS:   8  17:17:24   -35405.872442       0.0049
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
+PreconLBFGS:   9  17:17:33   -35405.872466       0.0054
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
+PreconLBFGS:  10  17:17:42   -35405.872473       0.0058
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = True
+PreconLBFGS:  11  17:17:51   -35405.872483       0.0066
+INFO:ase.utils.linesearcharmijo:a1 = 0.445, suff_dec = True
+PreconLBFGS:  12  17:18:00   -35405.872501       0.0081
+INFO:ase.utils.linesearcharmijo:a1 = 0.097, suff_dec = True
+PreconLBFGS:  13  17:18:09   -35405.872537       0.0108
+INFO:ase.utils.linesearcharmijo:a1 = 0.000, suff_dec = True
+PreconLBFGS:  14  17:18:18   -35405.872607       0.0158
+INFO:ase.utils.linesearcharmijo:a1 = 0.158, suff_dec = True
+PreconLBFGS:  15  17:18:27   -35405.872714       0.0240
+INFO:ase.utils.linesearcharmijo:a1 = 1.000, suff_dec = False
+INFO:ase.utils.linesearcharmijo:a1 = 0.360, suff_dec = True
+PreconLBFGS:  16  17:18:40   -35405.872719       0.0257
+ERROR:ase.utils.linesearcharmijo:Passed direction which is not downhill. Aborting...: 8.238972e-06
+/storage/eng/essswb/venvs/si-tests/lib/python3.12/site-packages/ase/optimize/precon/lbfgs.py:344: UserWarning: Armijo linesearch failed, resetting Hessian and trying again
+  warnings.warn(

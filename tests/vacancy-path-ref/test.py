@@ -15,9 +15,8 @@ import numpy as np
 # standard ASE structure generation routines
 from ase.lattice.cubic import Diamond
 from ase.optimize import FIRE, MDMin
-from quippy.neb import NEB
-from quippy.atoms import Atoms
-from quippy.potential import Minim
+from ase.mep import NEB          # py3 port: quippy.neb / quippy.atoms
+from ase import Atoms
 from ase.neighborlist import NeighborList
 from numpy import dot, array
 from math import sqrt
@@ -117,7 +116,7 @@ images = [ Atoms(initial) ]
 images += [ Atoms(initial.copy()) for i in range(n_images) ]
 images += [ Atoms(final) ]
 
-neb = NEB(images, k=0.1)
+neb = NEB(images, k=0.1, allow_shared_calculator=True)   # quippy's NEB shared the calculator
 neb.interpolate()
 for img in images:
    img.calc = model.calculator

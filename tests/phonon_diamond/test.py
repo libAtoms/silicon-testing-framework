@@ -14,7 +14,9 @@
 import model
 import json
 
-from quippy import diamond2
+from ase.build import bulk as _ase_bulk
+def diamond2(a, z1, z2):   # py3 port: quippy.diamond2 = the 2-atom primitive cell, a/2 (011),(101),(110)
+    return _ase_bulk('Si', 'diamond', a=a)
 from phonopy import Phonopy
 from phonopy.structure.atoms import PhonopyAtoms
 

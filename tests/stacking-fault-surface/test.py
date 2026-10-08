@@ -11,9 +11,10 @@
 
 # standard ASE structure generation routines
 import ase, numpy as np
-import ase.io, sys, quippy
+import ase.io, sys
 
-from ase.constraints import FixCartesian, UnitCellFilter
+from ase.constraints import FixCartesian
+from ase.filters import UnitCellFilter
 
 # set of utility routines specific this this model/testing framework
 from utilities import relax_atoms, relax_atoms_cell, evaluate

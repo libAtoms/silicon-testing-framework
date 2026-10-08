@@ -1,0 +1,99 @@
+Model GAP18_py3, Test phonon_diamond
+Test run at 2026-10-08 17:15
+
+model file: ../../models/GAP18_py3/model.py
+============================================================
+# GAP-18 (Bartok et al. PRX 2018) for validating the py3 port against models/GAP's stored results.
+import os
+from quippy.potential import Potential
+_d = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'GAP')
+if os.path.exists(os.path.join(_d, 'gp_iter6_sparse9k.xml.sparseX.GAP_2017_6_17_60_4_3_56_1651.bz2')):
+    os.system('cd %s && bunzip2 -k gp_iter6_sparse9k.xml.sparseX.GAP_2017_6_17_60_4_3_56_1651.bz2' % _d)
+_cwd = os.getcwd(); os.chdir(_d)
+try:
+    calculator = Potential(init_args='Potential xml_label="GAP_2017_6_17_60_4_3_56_165"', param_filename='gp_iter6_sparse9k.xml')
+finally:
+    os.chdir(_cwd)
+no_checkpoint = True
+name = 'GAP18_py3'
+============================================================
+test file: ../../tests/phonon_diamond/test.py
+============================================================
+# This script defines a test case which computes one or more physical
+# properties with a given model
+#
+# INPUTS:
+#   model.calculator -- an ase.calculator.Calculator instance
+#     this script can assume the calculator is checkpointed.
+#
+# OUTPUTS:
+#   properties -- dictionary of key/value pairs corresponding
+#     to physical quantities computed by this test
+
+# standard ASE structure generation routines
+
+import model
+import json
+
+from ase.build import bulk as _ase_bulk
+def diamond2(a, z1, z2):   # py3 port: quippy.diamond2 = the 2-atom primitive cell, a/2 (011),(101),(110)
+    return _ase_bulk('Si', 'diamond', a=a)
+from phonopy import Phonopy
+from phonopy.structure.atoms import PhonopyAtoms
+
+from ase import Atoms
+from utilities import relax_atoms_cell, phonons
+import numpy as np
+
+# set up cell
+
+try:
+   with open("../model-{}-test-bulk_diamond-properties.json".format(model.name)) as f:
+       j=json.load(f)
+   a0 = j["diamond_a0"]
+   bulk = Atoms(diamond2(a0,14,14))
+except:
+   bulk = Atoms(diamond2(5.43,14,14))
+   bulk.calc = model.calculator
+   bulk = relax_atoms_cell(bulk, tol=1.0e-4, traj_file=None)
+   a0 = bulk.get_cell_lengths_and_angles()[0]*np.sqrt(2.0)
+   bulk = Atoms(diamond2(a0,14,14))
+
+supercell = [[4, 0, 0], [0, 4, 0], [0, 0, 4]]
+
+dx = 0.03
+
+mesh = [16, 16, 16]
+
+points = np.array([
+    [0,0,0],
+    [0,0.5,0.5],
+    [1,1,1],
+    [0.5,0.5,0.5]
+    ]
+)
+
+n_points = 50
+
+phonon_properties = phonons(model,bulk,supercell=supercell,dx=dx,mesh=mesh,points=points,n_points=n_points)
+
+properties = {
+              "a0":a0,
+              "phonon_diamond_frequencies":phonon_properties["frequencies"],
+              "phonon_diamond_weights":phonon_properties["weights"],
+              "phonon_diamond_band_frequencies":phonon_properties["band_frequencies"],
+              "phonon_diamond_band_distances":phonon_properties["band_distances"]
+              }
+
+============================================================
+Traceback (most recent call last):
+  File "/home/eng/essswb/silicon-testing-framework/test-runner/run-model-test.py", line 112, in <module>
+    import test  # import and run the current test
+    ^^^^^^^^^^^
+  File "/home/eng/essswb/silicon-testing-framework/test-runner/model-GAP18_py3-test-phonon_diamond/../../tests/phonon_diamond/test.py", line 57, in <module>
+    phonon_properties = phonons(model,bulk,supercell=supercell,dx=dx,mesh=mesh,points=points,n_points=n_points)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/eng/essswb/silicon-testing-framework/test-runner/model-GAP18_py3-test-phonon_diamond/../../share/utilities.py", line 263, in phonons
+    for s in phonon.get_supercells_with_displacements():
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Phonopy' object has no attribute 'get_supercells_with_displacements'. Did you mean: '_supercells_with_displacements'?
