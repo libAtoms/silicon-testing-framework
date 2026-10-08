@@ -27,18 +27,16 @@ if not hasattr(model, 'bulk_reference'):
     bulk = Diamond(symbol='Si', latticeconstant=5.43)
 
     # specify that we will use model.calculator to compute forces, energies and stresses
-    bulk.set_calculator(model.calculator)
-
+    bulk.calc = model.calculator
     # use one of the routines from utilities module to relax the initial
     # unit cell and atomic positions
     bulk = relax_atoms_cell(bulk, tol=fmax, traj_file=None)
 else:
     bulk = model.bulk_reference.copy()
-    bulk.set_calculator(model.calculator)
-
-print "calling bulk.get_potential_energy()"
+    bulk.calc = model.calculator
+print("calling bulk.get_potential_energy()")
 e0_per_atom = bulk.get_potential_energy()/len(bulk)
-print "got e0_per_atom ", e0_per_atom
+print("got e0_per_atom ", e0_per_atom)
 
 def traj_energy(e0_per_atom, traj):
     ats = ase.io.read(os.path.dirname(__file__)+"/"+traj, index=':', format='extxyz')
@@ -49,7 +47,7 @@ def traj_energy(e0_per_atom, traj):
         orig_Es.append(at.get_potential_energy()/len(at))
 
         # calc new energy
-        at.set_calculator(model.calculator)
+        at.calc = model.calculator
         model_Es.append(at.get_potential_energy()/len(at))
 
     return (orig_Es, model_Es)

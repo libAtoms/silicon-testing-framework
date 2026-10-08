@@ -29,7 +29,7 @@ cell = bulk.get_cell()
 cell *= (20.0*2/bulk.get_volume())**(1.0/3.0)
 bulk.set_cell(cell, scale_atoms=True)
 
-print "unrelaxed bulk"
+print("unrelaxed bulk")
 ase.io.write(sys.stdout, bulk, format='extxyz')
 
 (E_vs_V) = lattice_tetragonal.do_lattice(bulk, use_precon=False, elastic=False)

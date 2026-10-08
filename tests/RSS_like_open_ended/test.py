@@ -13,7 +13,7 @@
 import numpy as np
 import sys
 import ase, ase.io
-from ase.constraints import UnitCellFilter
+from ase.filters import UnitCellFilter
 from utilities import relax_atoms_cell
 
 # the current model
@@ -51,7 +51,7 @@ def cluster(configs, e_res, v_res):
             at.info['volume'] = v
             at.info['multiplicity'] = 1
             at_copy = at.copy()
-            at_copy.set_calculator(at.get_calculator())
+            at_copy.calc = at.calc
             unique_structures.append((e, v, at_copy))
     return unique_structures
 
@@ -82,18 +82,17 @@ for config_i in range(N_c):
     at.set_scaled_positions(np.random.rand(n_at,3))
     while too_close(at, hard_sphere_dist):
         at.set_scaled_positions(np.random.rand(n_at,3))
-    print "initial config"
+    print("initial config")
     ase.io.write(sys.stdout, at, format="extxyz")
 
-    at.set_calculator(model.calculator)
-
+    at.calc = model.calculator
     if os.path.basename(os.path.dirname(model.__file__)) == 'CASTEP_file':
         model.geom_method='tpsd'
         model.geom_force_tol=tol
         model.geom_stress_tol=tol
         model.geom_energy_tol=1.0e8
         model.geom_disp_tol=1.0e8
-        print "BOB relax atoms"
+        print("BOB relax atoms")
         at = relax_atoms_cell(at, tol=tol)
         i_minim = -1
         converged = True
@@ -110,9 +109,9 @@ for config_i in range(N_c):
             except:
                 pred_err = None
             if isinstance(config_minim, UnitCellFilter):
-                print config_i,"SD2: {} {} {} {}".format(i_minim, E, np.max(np.abs(grad_f[:n_at])), np.max(np.abs(grad_f[n_at:])))
+                print(config_i,"SD2: {} {} {} {}".format(i_minim, E, np.max(np.abs(grad_f[:n_at])), np.max(np.abs(grad_f[n_at:]))))
             else:
-                print config_i,"SD2: {} {} {}".format(i_minim, E, np.max(np.abs(grad_f[:n_at])))
+                print(config_i,"SD2: {} {} {}".format(i_minim, E, np.max(np.abs(grad_f[:n_at]))))
             if np.max(np.abs(grad_f[:n_at])) < tol and np.max(np.abs(grad_f[n_at:])) < tol:
                 converged = True
                 break
@@ -124,15 +123,15 @@ for config_i in range(N_c):
             grad_f_old = grad_f.copy()
             x -= np.abs(alpha)*grad_f
     if converged:
-        print "CONVERGED"
+        print("CONVERGED")
         minima.append(at.copy())
         minima[-1].info['i_minim'] = i_minim
-        print "BOB get_potential_energy"
+        print("BOB get_potential_energy")
         minima[-1].info['relaxed_energy_per_atom'] = at.get_potential_energy()/len(at)
     else:
-        print "FAILED TO CONVERGE"
+        print("FAILED TO CONVERGE")
 
-    print "relaxed config", minima[-1].info['relaxed_energy_per_atom'], minima[-1].get_volume()/len(minima[-1])
+    print("relaxed config", minima[-1].info['relaxed_energy_per_atom'], minima[-1].get_volume()/len(minima[-1]))
     ase.io.write(sys.stdout, minima[-1], format="extxyz")
 
 unique_minima = cluster(minima, e_res = cluster_e_res, v_res = cluster_v_res)

@@ -710,9 +710,9 @@ End LAMMPSlib Interface Documentation
             if 'dihedrals' in atoms.arrays:
                 self.set_dihedrals(atoms)
 
-        print atoms.arrays
+        print(atoms.arrays)
         if self.parameters.read_molecular_info and 'mmcharge' in atoms.arrays: 
-            print atoms.arrays['mmcharge']
+            print(atoms.arrays['mmcharge'])
             self.set_charges(atoms)
 
         self.initialized = True
@@ -723,7 +723,7 @@ def write_lammps_data(filename, atoms, atom_types, comment=None, cutoff=None,
                       molecule_ids=None, charges=None, units='metal',
                       bond_types=None, angle_types=None, dihedral_types=None):
 
-    if isinstance(filename, basestring):
+    if isinstance(filename, str):
         fh = open(filename, 'w')
     else:
         fh = filename
@@ -738,22 +738,22 @@ def write_lammps_data(filename, atoms, atom_types, comment=None, cutoff=None,
     if bond_types:
         from matscipy.neighbours import neighbour_list
         i_list, j_list = neighbour_list('ij', atoms, cutoff)
-        print 'Bonds:'
+        print('Bonds:')
         bonds = []
         for bond_type, (Z1, Z2) in enumerate(bond_types):
             bond_mask = (atoms.numbers[i_list] == Z1) & (atoms.numbers[j_list] == Z2)
-            print (Z1, Z2), bond_mask.sum()
+            print((Z1, Z2), bond_mask.sum())
             for (I, J) in zip(i_list[bond_mask], j_list[bond_mask]):
                 #NB: LAMMPS uses 1-based indices for bond types and particle indices
                 bond = (bond_type+1, I+1, J+1)
                 bonds.append(bond)
-        print
+        print()
         if len(bonds) > 0:
             fh.write('{0} bonds\n'.format(len(bonds)))
             fh.write('{0} bond types\n'.format(len(bond_types)))
 
     if angle_types:
-        print 'Angles:'
+        print('Angles:')
         angle_count = { angle : 0 for angle in angle_types }
         angles = []
         for I in range(len(atoms)):
@@ -767,14 +767,14 @@ def write_lammps_data(filename, atoms, atom_types, comment=None, cutoff=None,
                         angle_count[(Zj, Zi, Zk)] += 1
                         angles.append(angle)
         for angle in angle_types:
-            print angle, angle_count[angle]
-        print
+            print(angle, angle_count[angle])
+        print()
         if len(angles) > 0:
             fh.write('{0} angles\n'.format(len(angles)))
             fh.write('{0} angle types\n'.format(len(angle_types)))
 
     if dihedral_types:
-        print 'Dihedrals:'
+        print('Dihedrals:')
         dihedral_count = { dihedral : 0 for dihedral in dihedral_types }
         dihedrals = []
         for I in range(len(atoms)):
@@ -788,8 +788,8 @@ def write_lammps_data(filename, atoms, atom_types, comment=None, cutoff=None,
                             dihedral_count[(Zi, Zj, Zk, Zl)] += 1
                             dihedrals.append(dihedral)
         for dihedral in dihedral_types:
-            print dihedral, dihedral_count[dihedral]
-        print
+            print(dihedral, dihedral_count[dihedral])
+        print()
         if len(dihedrals) > 0:
             fh.write('{0} dihedrals\n'.format(len(dihedrals)))
             fh.write('{0} dihedral types\n'.format(len(dihedral_types)))
@@ -813,7 +813,7 @@ def write_lammps_data(filename, atoms, atom_types, comment=None, cutoff=None,
             else:
                 sym_mass[sym] = atomic_masses[chemical_symbols.index(sym)] / unit_convert("mass", units)
 
-    for (sym, typ) in sorted(atom_types.items(), key=operator.itemgetter(1)):
+    for (sym, typ) in sorted(list(atom_types.items()), key=operator.itemgetter(1)):
         fh.write('{0} {1}\n'.format(typ, sym_mass[sym]))
 
     fh.write('\nAtoms # full\n\n')
@@ -845,7 +845,7 @@ def write_lammps_data(filename, atoms, atom_types, comment=None, cutoff=None,
             fh.write('{0} {1} {2} {3} {4} {5}\n'
                      .format(*[idx+1] + list(dihedral)))
 
-    if isinstance(filename, basestring):
+    if isinstance(filename, str):
         fh.close()
 
 

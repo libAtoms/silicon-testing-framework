@@ -4,10 +4,12 @@ import numpy as np
 import spglib
 
 def prep(at, symprec=1.0e-5):
-    dataset = spglib.get_symmetry_dataset(at, symprec=symprec)
-    print "symmetry.prep got symmetry group number",dataset["number"],", international (Hermann-Mauguin)",dataset["international"],", Hall",dataset["hall"]
-    rotations = dataset['rotations'].copy()
-    translations = dataset['translations'].copy()
+    # py3 port: spglib >= 2 takes a (cell, scaled positions, numbers) tuple and returns a dataclass
+    dataset = spglib.get_symmetry_dataset((at.get_cell()[:], at.get_scaled_positions(), at.get_atomic_numbers()),
+                                          symprec=symprec)
+    print("symmetry.prep got symmetry group number",dataset.number,", international (Hermann-Mauguin)",dataset.international,", Hall",dataset.hall)
+    rotations = dataset.rotations.copy()
+    translations = dataset.translations.copy()
     symm_map=[]
     scaled_pos = at.get_scaled_positions()
     for (r, t) in zip(rotations, translations):

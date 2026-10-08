@@ -30,38 +30,35 @@ if not hasattr(model, 'bulk_reference'):
     bulk = Diamond(symbol='Si', latticeconstant=a0)
 
     # specify that we will use model.calculator to compute forces, energies and stresses
-    bulk.set_calculator(model.calculator)
-
+    bulk.calc = model.calculator
     # use one of the routines from utilities module to relax the initial
     # unit cell and atomic positions
     bulk = relax_atoms_cell(bulk, tol=fmax, traj_file=None)
 else:
     bulk = model.bulk_reference.copy()
-    bulk.set_calculator(model.calculator)
-
+    bulk.calc = model.calculator
 a0 = bulk.cell[0,0] # get lattice constant from relaxed bulk
-print "got a0 ", a0
+print("got a0 ", a0)
 bulk = Diamond(symbol="Si", latticeconstant=a0, directions=[[1,-1,0],[1,0,-1],[1,1,1]])
-bulk.set_calculator(model.calculator)
-
+bulk.calc = model.calculator
 # compute surface formation energy as difference of periodic and curface cell
-ebulk_per_atom = bulk.get_potential_energy()/bulk.get_number_of_atoms()
-print 'bulk per atom energy', ebulk_per_atom
+ebulk_per_atom = bulk.get_potential_energy()/bulk.get_global_number_of_atoms()
+print('bulk per atom energy', ebulk_per_atom)
 bulk *= (1,1,10)
 ebulk = bulk.get_potential_energy()
-print 'bulk 1x1x10 cell energy', ebulk
+print('bulk 1x1x10 cell energy', ebulk)
 # now calculate the relaxed unreconstructed 111 surface energy
 bulk.positions[:,2] += 2.0 # select shuffle plane to be cut
 bulk.wrap()
 bulk.cell[2,:] += [0.0,0.0,10.0]
 np.random.seed(75)
-bulkNat = bulk.get_number_of_atoms()
+bulkNat = bulk.get_global_number_of_atoms()
 #bulk.positions += (np.random.rand((bulkNat*3))*0.1).reshape([bulkNat,3])
 #bulk = relax_atoms(bulk, tol=fmax, traj_file="model-"+model.name+"-surface-energy-111-expanded-bulk-relaxed.opt.xyz")
 eexp = bulk.get_potential_energy()
-print 'expanded cell energy', eexp
+print('expanded cell energy', eexp)
 e111 = 0.5*(eexp-ebulk) / np.linalg.norm(np.cross(bulk.cell[0,:],bulk.cell[1,:]))
-print '111 unreconstructed surface energy', e111
+print('111 unreconstructed surface energy', e111)
 
 
 def surface_energy(n, bulk, ebulk_per_atom, e111):
@@ -80,16 +77,16 @@ def surface_energy(n, bulk, ebulk_per_atom, e111):
     surf.set_constraint(c)
 
     # relax atom positions of the reconstructed surface, holding cell fixed
-    surfNat = surf.get_number_of_atoms()
+    surfNat = surf.get_global_number_of_atoms()
     #surf.positions += (np.random.rand((surfNat*3))*0.1).reshape([surfNat,3])
     surf = relax_atoms(surf, tol=fmax, traj_file="model-"+model.name+"-surface-energy-111-"+str(n)+"x"+str(n)+"-reconstruction-relaxed.opt.xyz")
     ase.io.write(sys.stdout, surf, format='extxyz')
 
     esurf  = surf.get_potential_energy()
-    print '111 '+str(n)+'x'+str(n)+' reconstructed surface cell energy', esurf
+    print('111 '+str(n)+'x'+str(n)+' reconstructed surface cell energy', esurf)
     surf_area = np.linalg.norm(np.cross(surf.cell[0,:],surf.cell[1,:]))
     e_form = (esurf-surfNat*ebulk_per_atom) / surf_area - e111
-    print '111 '+str(n)+'x'+str(n)+' reconstructed surface formation energy', e_form
+    print('111 '+str(n)+'x'+str(n)+' reconstructed surface formation energy', e_form)
     return e_form
 
 # dictionary of computed properties - this is output of this test, to

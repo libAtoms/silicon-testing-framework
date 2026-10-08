@@ -31,18 +31,16 @@ if not hasattr(model, 'bulk_reference'):
     bulk = Diamond(symbol='Si', latticeconstant=a0)
 
     # specify that we will use model.calculator to compute forces, energies and stresses
-    bulk.set_calculator(model.calculator)
-
+    bulk.calc = model.calculator
     # use one of the routines from utilities module to relax the initial
     # unit cell and atomic positions
     bulk = relax_atoms_cell(bulk, tol=fmax, traj_file=None)
 else:
     bulk = model.bulk_reference.copy()
-    bulk.set_calculator(model.bulk_reference.calc)
-
-print "BOB doing bulk pot en"
+    bulk.calc = model.bulk_reference.calc
+print("BOB doing bulk pot en")
 e0 = bulk.get_potential_energy()/float(len(bulk))
-print "got e0 ", e0
+print("got e0 ", e0)
 
 
 def interface_energy(e0, filename):
@@ -50,24 +48,23 @@ def interface_energy(e0, filename):
     interface = ase.io.read(os.path.join(os.path.dirname(__file__),filename), format='extxyz')
     
     # adjust lattice constant
-    interface.set_calculator(model.calculator)
-    
+    interface.calc = model.calculator
     # relax atom positions, holding cell fixed
     interface.positions += 0.01*np.random.random_sample((len(interface),3))
-    print "pre relax config"
+    print("pre relax config")
     ase.io.write(sys.stdout, interface, format='extxyz')
-    print "BOB doing gb relax"
+    print("BOB doing gb relax")
     interface = relax_atoms_cell(interface, tol=fmax, max_steps=300, traj_file=os.path.splitext(filename)[0]+"-relaxed.opt.xyz")
-    print "post relax config"
+    print("post relax config")
     ase.io.write(sys.stdout, interface, format='extxyz')
 
-    print "BOB doing gb get pot en"
+    print("BOB doing gb get pot en")
     einterface  = interface.get_potential_energy()
-    print 'interface relaxed cell energy', einterface
+    print('interface relaxed cell energy', einterface)
     e_form = (einterface-len(interface) * e0) 
     area = np.linalg.norm(np.cross(interface.get_cell()[0,:],interface.get_cell()[1,:]))
-    print "got area",area
-    print 'interface relaxed formation energy/area', e_form/(2.0*area)
+    print("got area",area)
+    print('interface relaxed formation energy/area', e_form/(2.0*area))
     return e_form/(2.0*area)
 
 # dictionary of computed properties - this is output of this test, to

@@ -11,12 +11,14 @@
 
 # standard ASE structure generation routines
 from ase.lattice.cubic import Diamond
-from ase.calculators.neighborlist import NeighborList
+from ase.neighborlist import NeighborList
 from numpy import dot, sum, amax
 from math import sqrt
 
-from quippy import Potential
-
+try:
+    from quippy import Potential
+except ImportError:          # py3 port: only isinstance checks
+    class Potential: pass
 # set of utility routines specific this this model/testing framework
 from utilities import relax_atoms, relax_atoms_cell
 
@@ -33,8 +35,7 @@ if not hasattr(model, 'bulk_reference_216'):
     bulk = Diamond(symbol='Si', latticeconstant=a0)
 
     # specify that we will use model.calculator to compute forces, energies and stresses
-    bulk.set_calculator(model.calculator)
-
+    bulk.calc = model.calculator
     # use one of the routines from utilities module to relax the initial
     # unit cell and atomic positions
     bulk = relax_atoms_cell(bulk, tol=fmax, traj_file=None)
@@ -45,10 +46,9 @@ else:
     bulk_energy = bulk.get_potential_energy()
 
 def vacancy_energy(bulk, remove_index=0):
-    Nat = bulk.get_number_of_atoms()
+    Nat = bulk.get_global_number_of_atoms()
     vac = bulk.copy()
-    vac.set_calculator(bulk.get_calculator())
-
+    vac.calc = bulk.calc
     nl = NeighborList([a0*sqrt(3.0)/4*0.6]*len(bulk), self_interaction=False, bothways=True)
     nl.update(bulk)
     indices, offsets = nl.get_neighbors(remove_index)
@@ -94,10 +94,10 @@ def vacancy_energy(bulk, remove_index=0):
     ##
 
     # compute vacancy formation energy as difference of bulk and vac energies
-    print 'bulk cell energy', bulk_energy
-    print 'vacancy cell energy', vac.get_potential_energy()
-    e_form = vac.get_potential_energy() - bulk_energy*vac.get_number_of_atoms()/bulk.get_number_of_atoms()
-    print 'vacancy formation energy', e_form
+    print('bulk cell energy', bulk_energy)
+    print('vacancy cell energy', vac.get_potential_energy())
+    e_form = vac.get_potential_energy() - bulk_energy*vac.get_global_number_of_atoms()/bulk.get_global_number_of_atoms()
+    print('vacancy formation energy', e_form)
     return (e_form, unrelaxed_local_gap_error_max, unrelaxed_local_gap_error_sum, relaxed_local_gap_error_max, relaxed_local_gap_error_sum)
 
 # dictionary of computed properties - this is output of this test, to

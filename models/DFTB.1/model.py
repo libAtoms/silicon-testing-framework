@@ -1,7 +1,7 @@
 import os
 
 from quippy import Potential
-import __builtin__
+import builtins
 
 orig_dir = os.getcwd()
 model_dir = os.path.dirname(__file__)

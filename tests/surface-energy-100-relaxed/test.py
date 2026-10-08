@@ -32,30 +32,27 @@ fmax = 0.001 # maximum force following relaxtion [eV/A]
 bulk = Diamond(symbol='Si', latticeconstant=a0, directions=[[1,1,0],[1,-1,0],[0,0,1]])
 
 # specify that we will use model.calculator to compute forces, energies and stresses
-bulk.set_calculator(model.calculator)
-
+bulk.calc = model.calculator
 # use one of the routines from utilities module to relax the initial
 # unit cell and atomic positions
 bulk = relax_atoms_cell(bulk, tol=fmax, traj_file=None)
 
 # else:
     # bulk = model.bulk_reference.copy()
-    # bulk.set_calculator(model.calculator)    
-
+    # bulk.calc = model.calculator
 # set up supercell
 big_bulk = bulk*(1,1,10)
-big_bulk.set_calculator(model.calculator)
-
+big_bulk.calc = model.calculator
 def surface_energy(bulk):
-    Nat = bulk.get_number_of_atoms()
+    Nat = bulk.get_global_number_of_atoms()
 
     # relax atom positions, holding cell fixed
     # vac = relax_atoms(vac, fmax=fmax)
 
     # compute surface formation energy as half the difference of bulk and expanded cell
-    print "len(bulk)",len(bulk)
+    print("len(bulk)",len(bulk))
     ebulk = bulk.get_potential_energy()
-    print 'bulk cell energy', ebulk
+    print('bulk cell energy', ebulk)
 
     bulk.cell[2,:] -= [0.0,0.0,10.0]
 
@@ -67,10 +64,10 @@ def surface_energy(bulk):
 
     ase.io.write(sys.stdout, bulk, format='extxyz')
 
-    print 'expanded cell energy', eexp
+    print('expanded cell energy', eexp)
     e_form = 0.5*(eexp - ebulk) / np.linalg.norm(np.cross(bulk.cell[0,:],bulk.cell[1,:]))
 
-    print 'relaxed 100 surface formation energy', e_form
+    print('relaxed 100 surface formation energy', e_form)
     return e_form
 
 # dictionary of computed properties - this is output of this test, to

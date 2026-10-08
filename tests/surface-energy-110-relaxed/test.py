@@ -29,19 +29,16 @@ if not hasattr(model, 'bulk_reference'):
     bulk = Diamond(symbol='Si', latticeconstant=a0)
 
     # specify that we will use model.calculator to compute forces, energies and stresses
-    bulk.set_calculator(model.calculator)
-
+    bulk.calc = model.calculator
     # use one of the routines from utilities module to relax the initial
     # unit cell and atomic positions
     bulk = relax_atoms_cell(bulk, tol=fmax, traj_file=None)
 else:
     bulk = model.bulk_reference.copy()
-    bulk.set_calculator(model.calculator)
-
+    bulk.calc = model.calculator
 a0 = bulk.cell[0,0] # get lattice constant from relaxed bulk
 bulk = Diamond(symbol="Si", latticeconstant=a0, directions=[[1,-1,0],[0,0,1],[1,1,0]])
-bulk.set_calculator(model.calculator)
-
+bulk.calc = model.calculator
 # set up supercell
 bulk *= (1, 1, 10)
 # flip coord system for ASE (precon minim?)
@@ -54,7 +51,7 @@ bulk.set_cell(c)
 ase.io.write(sys.stdout, bulk, format='extxyz')
 
 def surface_energy(bulk, z_offset):
-    Nat = bulk.get_number_of_atoms()
+    Nat = bulk.get_global_number_of_atoms()
 
     # shift so cut is through shuffle plane
     bulk.positions[:,2] += z_offset
@@ -65,7 +62,7 @@ def surface_energy(bulk, z_offset):
 
     # compute surface formation energy as difference of bulk and expanded cell
     ebulk = bulk.get_potential_energy()
-    print 'bulk cell energy', ebulk
+    print('bulk cell energy', ebulk)
 
     bulk.cell[2,2] *= (np.abs(bulk.cell[2,2])+10.0)/np.abs(bulk.cell[2,2])
 
@@ -78,9 +75,9 @@ def surface_energy(bulk, z_offset):
 
     ase.io.write(sys.stdout, bulk, format='extxyz')
 
-    print 'expanded cell energy', eexp
+    print('expanded cell energy', eexp)
     e_form = 0.5*(eexp - ebulk) / np.linalg.norm(np.cross(bulk.cell[0,:],bulk.cell[1,:]))
-    print 'relaxed 110 surface formation energy', e_form
+    print('relaxed 110 surface formation energy', e_form)
     return e_form
 
 # dictionary of computed properties - this is output of this test, to

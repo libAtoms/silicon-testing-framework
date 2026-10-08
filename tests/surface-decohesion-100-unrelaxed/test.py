@@ -25,8 +25,7 @@ fmax = 0.01 # maximum force following relaxtion [eV/A]
 bulk = Diamond(symbol='Si', latticeconstant=a0)
 
 # specify that we will use model.calculator to compute forces, energies and stresses
-bulk.set_calculator(model.calculator)
-
+bulk.calc = model.calculator
 # use one of the routines from utilities module to relax the initial
 # unit cell and atomic positions
 bulk = relax_atoms_cell(bulk, tol=fmax, traj_file=None)
@@ -35,21 +34,21 @@ bulk = relax_atoms_cell(bulk, tol=fmax, traj_file=None)
 bulk *= (5, 1, 1)
 
 def surface_energy(bulk, opening):
-    Nat = bulk.get_number_of_atoms()
+    Nat = bulk.get_global_number_of_atoms()
 
     # relax atom positions, holding cell fixed
     # vac = relax_atoms(vac, fmax=fmax)
 
     # compute surface formation energy as difference of bulk and expanded cell
     ebulk = bulk.get_potential_energy()
-    print 'bulk cell energy', ebulk
+    print('bulk cell energy', ebulk)
 
     bulk.cell[0,:] += [opening,0.0,0.0]
     eexp  = bulk.get_potential_energy()
     
-    print 'expanded cell energy', eexp
+    print('expanded cell energy', eexp)
     e_form = (eexp - ebulk) / (bulk.cell[1,1]*bulk.cell[2,2])
-    print 'unrelaxed 100 surface formation energy', e_form
+    print('unrelaxed 100 surface formation energy', e_form)
     return e_form
 
 # dictionary of computed properties - this is output of this test, to
@@ -63,15 +62,15 @@ for i in range(n_steps + 1):
     opening = float(i)/float(n_steps)*max_opening
     openings.append(opening)
     bulk_copy = bulk.copy()
-    bulk_copy.set_calculator(model.calculator)
+    bulk_copy.calc = model.calculator
     es.append(surface_energy(bulk_copy, opening))
 
-print "openings ", openings
-print "es ", es
+print("openings ", openings)
+print("es ", es)
 from scipy import interpolate
 spline = interpolate.splrep(openings, es, s=0)
 stresses = [x for x in interpolate.splev(openings, spline, der=1)]
 
-print "stresses ", stresses
+print("stresses ", stresses)
 properties = {'surface_decohesion_unrelaxed_opening': openings, 'surface_decohesion_unrelaxed_energy' : es, 'surface_decohesion_unrelaxed_stress' : stresses}
 

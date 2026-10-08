@@ -18,7 +18,7 @@ from ase.optimize import FIRE, MDMin
 from quippy.neb import NEB
 from quippy.atoms import Atoms
 from quippy.potential import Minim
-from ase.calculators.neighborlist import NeighborList
+from ase.neighborlist import NeighborList
 from numpy import dot, array
 from math import sqrt
 
@@ -41,24 +41,23 @@ n_images = 9
 bulk = Diamond(symbol='Si', latticeconstant=a0)
 
 # specify that we will use model.calculator to compute forces, energies and stresses
-bulk.set_calculator(model.calculator)
-
+bulk.calc = model.calculator
 # use one of the routines from utilities module to relax the initial
 # unit cell and atomic positions
 
 if hasattr(model,'bulk_reference'):
     bulk = model.bulk_reference.copy()
-    bulk.set_calculator(model.calculator)
+    bulk.calc = model.calculator
 else:
-    bulk.set_calculator(model.calculator)
+    bulk.calc = model.calculator
     bulk = relax_atoms_cell(bulk, tol=tol, traj_file=None)
 
-print 'bulk reference len=%d cell=%r' % (len(bulk), bulk.cell)
+print('bulk reference len=%d cell=%r' % (len(bulk), bulk.cell))
 
 bulk *= (N, N, N)
-bulk.set_calculator(model.calculator)
+bulk.calc = model.calculator
 e_bulk_per_atom = bulk.get_potential_energy()/len(bulk)
-print 'e_bulk_per_atom', e_bulk_per_atom
+print('e_bulk_per_atom', e_bulk_per_atom)
 
 if remove_index == 'center':
     half_cell = np.diag(bulk.cell)/2.
@@ -77,20 +76,18 @@ for i, offset in zip(indices, offsets):
    ri = initial.positions[remove_index] - (initial.positions[i] + dot(offset, initial.get_cell()))
    if remove_index_f is None:
       remove_index_f = i
-   print "initial offset ", i, offset_factor, ri
+   print("initial offset ", i, offset_factor, ri)
    initial.positions[i] += offset_factor*ri
    offset_factor += 0.01
 
 del initial[remove_index]
-initial.set_calculator(model.calculator)
-
+initial.calc = model.calculator
 initial = relax_atoms(initial, tol=tol, traj_file=None)
 #initial = ase.io.read(os.path.join("initial-relax", "castep.castep"))
-initial.set_calculator(model.calculator)
-
-print 'initial energy', initial.get_potential_energy()
-e_form = initial.get_potential_energy() - e_bulk_per_atom*initial.get_number_of_atoms()
-print 'vacancy formation energy', e_form
+initial.calc = model.calculator
+print('initial energy', initial.get_potential_energy())
+e_form = initial.get_potential_energy() - e_bulk_per_atom*initial.get_global_number_of_atoms()
+print('vacancy formation energy', e_form)
 
 # make final
 final = bulk.copy()
@@ -110,13 +107,11 @@ for (i,ii) in enumerate(initial.arrays['ind']):
       new_remove_index_f = i
 remove_index_f = new_remove_index_f
 final.positions[remove_index_f] = orig_pos
-final.set_calculator(model.calculator)
-
-print 'relaxing final config'
+final.calc = model.calculator
+print('relaxing final config')
 final = relax_atoms(final, tol=tol, traj_file=None)
 #final = ase.io.read(os.path.join("final-relax", "castep.castep"))
-final.set_calculator(model.calculator)
-
+final.calc = model.calculator
 # make chain
 images = [ Atoms(initial) ]
 images += [ Atoms(initial.copy()) for i in range(n_images) ]
@@ -125,7 +120,7 @@ images += [ Atoms(final) ]
 neb = NEB(images, k=0.1)
 neb.interpolate()
 for img in images:
-   img.set_calculator(model.calculator)
+   img.calc = model.calculator
    ase.io.write(sys.stdout, img, 'extxyz')
 
 # perturb intermediate images

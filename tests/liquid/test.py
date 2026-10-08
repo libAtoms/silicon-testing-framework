@@ -17,7 +17,7 @@ import quippy
 import re
 import os
 
-import __builtin__
+import builtins
 
 # the current model
 import model 
@@ -45,24 +45,24 @@ T_equil = 2000.0
 
 liquid_traj_filename="model-"+model.name+"-test-liquid-liquid_traj.xyz"
 
-if __builtin__.do_io:
-    print liquid_traj_filename
+if builtins.do_io:
+    print(liquid_traj_filename)
 
 try:
    liquid_traj=quippy.AtomsList(liquid_traj_filename)
-   if __builtin__.do_io:
-       print "read %s from file" % liquid_traj_filename
+   if builtins.do_io:
+       print("read %s from file" % liquid_traj_filename)
 except:
-   if __builtin__.do_io:
-       print "generating %s" % liquid_traj_filename
+   if builtins.do_io:
+       print("generating %s" % liquid_traj_filename)
    if 'LIQUID_NO_RUN' in os.environ:
        sys.exit(1)
 
    # specify that we will use model.calculator to compute forces, energies and stresses
-   bulk.set_calculator(model.calculator)
-   print "doing bulk"
-   print bulk.get_potential_energy()
-   print "done"
+   bulk.calc = model.calculator
+   print("doing bulk")
+   print(bulk.get_potential_energy())
+   print("done")
    try:
        model.calculator.print_()
    except:
@@ -80,7 +80,7 @@ except:
 
    dyn_heat.run(steps=n_steps_heat)
 
-   if debug and __builtin__.do_io:
+   if debug and builtins.do_io:
       traj.write("model-"+model.name+"-liquid-heat_traj.xyz")
    ####################################################################################################
 
@@ -93,13 +93,13 @@ except:
    dyn_equil.add_thermostat(type=quippy.THERMOSTAT_ALL_PURPOSE, T=T_equil, tau=50.0)
    dyn_equil.set_barostat(type=quippy.BAROSTAT_HOOVER_LANGEVIN, p_ext=0.0, hydrostatic_strain=True, diagonal_strain=True, finite_strain_formulation=True, tau_epsilon=200.0, T=T_equil, W_epsilon_factor=5.0)
 
-   if debug and __builtin__.do_io:
+   if debug and builtins.do_io:
       traj=quippy.AtomsList()
       dyn_equil.attach(save_hook, 10, traj=traj)
 
    dyn_equil.run(steps=n_steps_equil)
 
-   if debug and __builtin__.do_io:
+   if debug and builtins.do_io:
       traj.write("model-"+model.name+"-liquid-equil_traj.xyz")
    ####################################################################################################
 
@@ -116,7 +116,7 @@ except:
 
    dyn_liquid.run(steps=n_steps_liquid)
 
-   if save_traj and __builtin__.do_io:
+   if save_traj and builtins.do_io:
       liquid_traj.write(liquid_traj_filename)
    ####################################################################################################
 
@@ -130,7 +130,7 @@ def calc_rdf(traj, r_min, r_max, sigma, n_bins):
 	 zone_width=-1.0, n_zones=1, gaussian_smoothing=True, gaussian_sigma=sigma, center_mask_str="", neighbour_mask_str="", 
 	 bin_pos=r_vals)
       rdfd[:] += rdfd_1
-   return zip(r_vals, rdfd/len(traj))
+   return list(zip(r_vals, rdfd/len(traj)))
 
 def calc_adf(traj, r_cut, n_bins):
    adfd = np.zeros( (n_bins) )
@@ -145,7 +145,7 @@ def calc_adf(traj, r_cut, n_bins):
    adfd /= len(traj)
    # normalize to 1
    adfd *= (float(n_bins)/180.0)/sum(adfd)
-   return zip(a_vals, adfd)
+   return list(zip(a_vals, adfd))
 
 
 # dictionary of computed properties - this is output of this test, to

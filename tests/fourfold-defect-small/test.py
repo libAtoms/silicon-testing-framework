@@ -31,26 +31,24 @@ if not hasattr(model, 'bulk_reference_216'):
     bulk = Diamond(symbol='Si', latticeconstant=a0)
 
     # specify that we will use model.calculator to compute forces, energies and stresses
-    bulk.set_calculator(model.calculator)
-
+    bulk.calc = model.calculator
     # use one of the routines from utilities module to relax the initial
     # unit cell and atomic positions
-    print "JOE test relaxing bulk"
+    print("JOE test relaxing bulk")
     bulk = relax_atoms_cell(bulk, tol=tol, traj_file=None,method='lbfgs')
-    print "JOE test done relaxing bulk"
+    print("JOE test done relaxing bulk")
     bulk *= (N, N, N)
-    print "JOE test reading bulk E"
+    print("JOE test reading bulk E")
     bulk_energy = bulk.get_potential_energy()
-    print "JOE test done reading bulk E"
+    print("JOE test done reading bulk E")
 else:
     bulk = model.bulk_reference_216
     bulk_energy = bulk.get_potential_energy()
 
 def fourfold_defect_energy(bulk):
-    Nat = bulk.get_number_of_atoms()
+    Nat = bulk.get_global_number_of_atoms()
     defect = bulk.copy()
-    defect.set_calculator(bulk.get_calculator())
-
+    defect.calc = bulk.calc
     # modify atom positions so that relaxation creates a fourfold defect
     p = defect.get_positions()
     # p[0,0] += 1.2
@@ -65,16 +63,16 @@ def fourfold_defect_energy(bulk):
     
     ase.io.write(sys.stdout, defect, format='extxyz')
     # relax atom positions, holding cell fixed
-    print "JOE test relaxing defect"
+    print("JOE test relaxing defect")
     defect = relax_atoms(defect, tol=tol, traj_file="model-"+model.name+"-test-fourfold-defect.opt.xyz", method="lbfgs")
-    print "JOE test done relaxing defect"
+    print("JOE test done relaxing defect")
     ase.io.write(sys.stdout, defect, format='extxyz')
 
     # compute formation energy as difference of bulk and int energies
-    print 'bulk energy', bulk_energy
-    print 'defect energy', defect.get_potential_energy()
+    print('bulk energy', bulk_energy)
+    print('defect energy', defect.get_potential_energy())
     e_form = defect.get_potential_energy() - bulk_energy
-    print 'defect formation energy', e_form
+    print('defect formation energy', e_form)
     return e_form
 
 

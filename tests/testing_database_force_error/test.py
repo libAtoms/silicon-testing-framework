@@ -15,6 +15,7 @@ import ase.io, os, sys
 # set of utility routines specific this this model/testing framework
 # the current model
 import model, utilities
+import importlib
 
 force_component_errors = []
 ats = ase.io.read(os.path.join(os.path.dirname(__file__),'testing_database.xyz'), index=':', format='extxyz')
@@ -43,12 +44,12 @@ for at in ats:
                 force_component_errors.append((dft_f[i,2], f[i,2]-dft_f[i,2], c_t))
         except:
             pass
-        print len(force_component_errors)
+        print(len(force_component_errors))
         sys.stdout.flush()
 
         if 'GAP_TESTING_MODEL_RELOAD' in os.environ:
             del model.calculator
-            reload(model)
+            importlib.reload(model)
 
 # dictionary of computed properties - this is output of this test, to
 #   be compared with other models

@@ -45,8 +45,7 @@ bulk = ase.Atoms(['Si']*6,
    pbc=(1,1,1))
 
 # specify that we will use model.calculator to compute forces, energies and stresses
-bulk.set_calculator(model.calculator)
-
+bulk.calc = model.calculator
 # use one of the routines from utilities module to relax the initial
 # unit cell and atomic positions
 if not hasattr(model, 'bulk_reference'):
@@ -93,7 +92,7 @@ def sf_calc(bulk, n_steps, z_offset, p0=None, p1=None, relax_from_configs=None):
 
         # unrelaxed
         for i in range(n_steps):
-            print "start path unrelaxed step", i
+            print("start path unrelaxed step", i)
             sys.stdout.flush()
             p = p0 + (p1-p0)*i/float(n_steps-1)
             sf_cur = sf.copy()
@@ -101,7 +100,7 @@ def sf_calc(bulk, n_steps, z_offset, p0=None, p1=None, relax_from_configs=None):
             sf_cur.arrays['move_mask_3'] = np.zeros( (len(sf_cur),3), dtype=int)
             sf_cur.arrays['move_mask_3'][:,2] = 1
 
-            sf_cur.set_calculator(model.calculator)
+            sf_cur.calc = model.calculator
             cell = sf_cur.get_cell()
             cell[2,:] += cell[0,:]*p[0] + cell[1,:]*p[1]
             sf_cur.set_cell(cell)
@@ -113,7 +112,7 @@ def sf_calc(bulk, n_steps, z_offset, p0=None, p1=None, relax_from_configs=None):
         sf_cur = sf.copy()
         sf_cur.arrays['move_mask_3'] = np.zeros( (len(sf_cur),3), dtype=int)
         sf_cur.arrays['move_mask_3'][:,2] = 1
-        sf_cur.set_calculator(model.calculator)
+        sf_cur.calc = model.calculator
         dp = (p1-p0)/float(n_steps-1)
         p = p0.copy()
         cell = sf_cur.get_cell()
@@ -121,7 +120,7 @@ def sf_calc(bulk, n_steps, z_offset, p0=None, p1=None, relax_from_configs=None):
         sf_cur.set_cell(cell)
         relax_from_configs_i = 0
         for i in range(n_steps):
-            print "start path relaxed step", i
+            print("start path relaxed step", i)
             sys.stdout.flush()
 
             if model.name == 'CASTEP_file':
@@ -136,7 +135,7 @@ def sf_calc(bulk, n_steps, z_offset, p0=None, p1=None, relax_from_configs=None):
             try:
                 sf_cur.set_cell(relax_from_configs[relax_from_configs_i].get_cell(), False)
                 sf_cur.set_positions(relax_from_configs[relax_from_configs_i].get_positions())
-                print "got sf_cur from 'relax_from_configs'"
+                print("got sf_cur from 'relax_from_configs'")
                 sys.stdout.flush()
             except:
                 pass
@@ -146,7 +145,7 @@ def sf_calc(bulk, n_steps, z_offset, p0=None, p1=None, relax_from_configs=None):
             if debug:
                 ase.io.write(file_relaxed,sf_cur,"extxyz")
                 file_relaxed.flush()
-            print "done relaxation"
+            print("done relaxation")
             sys.stdout.flush()
 
             E = (sf_cur.get_potential_energy()-E0)/np.linalg.norm(np.cross(cell[0,:],cell[1,:]))
@@ -170,13 +169,13 @@ def sf_calc(bulk, n_steps, z_offset, p0=None, p1=None, relax_from_configs=None):
             sf_cur.arrays['move_mask_3'] = np.zeros( (len(sf_cur),3), dtype=int)
             sf_cur.arrays['move_mask_3'][:,2] = 1
 
-            sf_cur.set_calculator(model.calculator)
+            sf_cur.calc = model.calculator
             cell = sf_cur.get_cell()
             cell[2,:] += cell[0,:]*x_i
             sf_cur.set_cell(cell)
             for j in range(n_steps-i):
                 x_j = float(j)/float(n_steps-1)
-                print (i, j, x_i, x_j)
+                print((i, j, x_i, x_j))
                 if debug:
                     ase.io.write(file_unrelaxed,sf_cur,"extxyz")
                     file_unrelaxed.flush()
@@ -203,13 +202,13 @@ def sf_calc(bulk, n_steps, z_offset, p0=None, p1=None, relax_from_configs=None):
             sf_cur.arrays['move_mask_3'] = np.zeros( (len(sf_cur),3), dtype=int)
             sf_cur.arrays['move_mask_3'][:,2] = 1
 
-            sf_cur.set_calculator(model.calculator)
+            sf_cur.calc = model.calculator
             cell = sf_cur.get_cell()
             cell[2,:] += cell[0,:]*x_i
             sf_cur.set_cell(cell)
             for j in range(n_steps-i):
                 x_j = float(j)/float(n_steps-1)
-                print (i, j, x_i, x_j)
+                print((i, j, x_i, x_j))
                 try:
                     sf_cur.set_cell(relax_from_configs[relax_from_configs_i].get_cell(), False)
                     sf_cur.set_positions(relax_from_configs[relax_from_configs_i].get_positions())
@@ -268,14 +267,14 @@ if do_paths:
 
 
 if do_surfs:
-    print "do glide"
+    print("do glide")
     file_unrelaxed = open("glide_relaxation_start.xyz", "w")
     file_relaxed = open("glide_relaxed.xyz", "w")
     (glide_surf_unrelaxed, glide_surf_relaxed) = sf_calc(bulk, n_steps, 0.4)
     file_unrelaxed.close()
     file_relaxed.close()
 
-    print "do shuffle"
+    print("do shuffle")
     file_unrelaxed = open("shuffle_relaxation_start.xyz", "w")
     file_relaxed = open("shuffle_relaxed.xyz", "w")
     (shuffle_surf_unrelaxed, shuffle_surf_relaxed) = sf_calc(bulk, n_steps, -1.17)

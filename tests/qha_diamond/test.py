@@ -50,7 +50,7 @@ try:
    bulk_modulus = j["diamond_bulk_modulus"] / GPA
 except:
    bulk = Atoms(diamond2(5.43,14,14))
-   bulk.set_calculator(model.calculator)
+   bulk.calc = model.calculator
    bulk = relax_atoms_cell(bulk, tol=1.0e-4, traj_file=None)
    a0 = bulk.get_cell_lengths_and_angles()[0]*np.sqrt(2.0)
    bulk = Atoms(diamond2(a0,14,14))

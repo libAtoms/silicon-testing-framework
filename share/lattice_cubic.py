@@ -29,12 +29,12 @@ def do_lattice(bulk, elastic=True):
    # unit cell and atomic positions
    bulk = relax_atoms_cell(bulk, tol=tol, traj_file=None, symmetrize=True)
 
-   print "relaxed bulk"
+   print("relaxed bulk")
    ase.io.write(sys.stdout, bulk, format='extxyz')
 
    if elastic:
        # reset calculator to non-symmetrized one (not optimal, but would otherwise need to have optimizer used by fit_elastic_constants to reset symmetry for each relaxation):w
-       bulk.set_calculator(model.calculator)
+       bulk.calc = model.calculator
        precon = Exp(3.0)
        opt = lambda atoms, **kwargs: PreconLBFGS(atoms, precon=precon, **kwargs)
        elastic_consts = matscipy.elasticity.fit_elastic_constants(bulk, symmetry='cubic', optimizer=opt)
@@ -65,7 +65,7 @@ def do_lattice(bulk, elastic=True):
       E_vs_V.append( (scaled_bulk.get_volume()/len(scaled_bulk), scaled_bulk.get_potential_energy()/len(bulk)) )
 
    for (V, E) in E_vs_V:
-     print "EV_final ", V, E
+     print("EV_final ", V, E)
 
    if elastic:
        return (c11, c12, c44, E_vs_V)

@@ -18,7 +18,7 @@ from ase.optimize import FIRE, MDMin
 from quippy.neb import NEB
 from quippy.atoms import Atoms
 from quippy.potential import Minim
-from ase.calculators.neighborlist import NeighborList
+from ase.neighborlist import NeighborList
 from numpy import dot, array
 from math import sqrt
 
@@ -41,26 +41,25 @@ n_images = 9
 bulk = Diamond(symbol='Si', latticeconstant=a0)
 
 # specify that we will use model.calculator to compute forces, energies and stresses
-bulk.set_calculator(model.calculator)
-
+bulk.calc = model.calculator
 # use one of the routines from utilities module to relax the initial
 # unit cell and atomic positions
 
 if hasattr(model,'bulk_reference'):
     bulk = model.bulk_reference.copy()
-    bulk.set_calculator(model.calculator)
+    bulk.calc = model.calculator
 else:
-    bulk.set_calculator(model.calculator)
-    print "BOB relaxing bulk"
+    bulk.calc = model.calculator
+    print("BOB relaxing bulk")
     bulk = relax_atoms_cell(bulk, tol=tol, traj_file=None)
 
-print 'bulk reference len=%d cell=%r' % (len(bulk), bulk.cell)
+print('bulk reference len=%d cell=%r' % (len(bulk), bulk.cell))
 
 bulk *= (N, N, N)
-bulk.set_calculator(model.calculator)
-print "BOB evaluating bulk"
+bulk.calc = model.calculator
+print("BOB evaluating bulk")
 e_bulk_per_atom = bulk.get_potential_energy()/len(bulk)
-print 'e_bulk_per_atom', e_bulk_per_atom
+print('e_bulk_per_atom', e_bulk_per_atom)
 
 if remove_index == 'center':
     half_cell = np.diag(bulk.cell)/2.
@@ -84,20 +83,18 @@ for i, offset in zip(indices, offsets):
    ri = initial.positions[remove_index] - (initial.positions[i] + dot(offset, initial.get_cell()))
    if remove_index_f is None:
       remove_index_f = i
-   print "initial offset ", i, offset_factor, ri
+   print("initial offset ", i, offset_factor, ri)
    initial.positions[i] += offset_factor*ri
    offset_factor += 0.01
 
 del initial[remove_index]
-initial.set_calculator(model.calculator)
-
-print "BOB relaxing initial"
+initial.calc = model.calculator
+print("BOB relaxing initial")
 initial = relax_atoms(initial, tol=tol, traj_file=None)
 #initial = ase.io.read(os.path.join("initial-relax", "castep.castep"))
-initial.set_calculator(model.calculator)
-
+initial.calc = model.calculator
 # print 'initial relaxed energy', initial.get_potential_energy()
-# e_form = initial.get_potential_energy() - e_bulk_per_atom*initial.get_number_of_atoms()
+# e_form = initial.get_potential_energy() - e_bulk_per_atom*initial.get_global_number_of_atoms()
 # print 'relaxed vacancy formation energy', e_form
 
 # make final
@@ -118,15 +115,13 @@ for (i,ii) in enumerate(initial.arrays['ind']):
       new_remove_index_f = i
 remove_index_f = new_remove_index_f
 final.positions[remove_index_f] = orig_pos
-final.set_calculator(model.calculator)
-
-print "BOB relaxing final config"
+final.calc = model.calculator
+print("BOB relaxing final config")
 final = relax_atoms(final, tol=tol, traj_file=None)
 #final = ase.io.read(os.path.join("final-relax", "castep.castep"))
-final.set_calculator(model.calculator)
-
+final.calc = model.calculator
 # print 'final relaxed energy', final.get_potential_energy()
-# e_form = final.get_potential_energy() - e_bulk_per_atom*final.get_number_of_atoms()
+# e_form = final.get_potential_energy() - e_bulk_per_atom*final.get_global_number_of_atoms()
 # print 'relaxed vacancy formation energy', e_form
 
 #make interpoalted chain
@@ -137,7 +132,7 @@ neb = NEB(images, k=0.1)
 neb.interpolate()
 
 for img in neb.images:
-    img.set_calculator(model.calculator)
+    img.calc = model.calculator
     # print "image energy", img.get_potential_energy()
 
 # # make chain
@@ -148,7 +143,7 @@ for img in neb.images:
 # neb = NEB(images, k=0.1)
 # neb.interpolate()
 # for img in images:
-#    img.set_calculator(model.calculator)
+#    img.calc = model.calculator
 #    ase.io.write(sys.stdout, img, 'extxyz')
 # 
 # # perturb intermediate images
@@ -165,7 +160,7 @@ neb_traj.close()
 
 Es = []
 for img in images:
-   print "BOB evaluating img"
+   print("BOB evaluating img")
    Es.append(img.get_potential_energy() - e_bulk_per_atom*len(img))
    ase.io.write(sys.stdout, img, 'extxyz')
 

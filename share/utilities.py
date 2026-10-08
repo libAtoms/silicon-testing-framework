@@ -1,10 +1,11 @@
 import os
-import StringIO
+import io
 
 from ase.io import read, write
 from ase.calculators.singlepoint import SinglePointCalculator
 from ase.optimize import FIRE
-from ase.constraints import UnitCellFilter, voigt_6_to_full_3x3_stress, full_3x3_to_voigt_6_stress
+from ase.filters import UnitCellFilter
+from ase.stress import voigt_6_to_full_3x3_stress, full_3x3_to_voigt_6_stress
 
 try:
     from phonopy import Phonopy
@@ -24,13 +25,13 @@ def read_bulk_reference(model_name, test_name):
     start_idx = log_lines.index('relaxed bulk\n')
     n_atoms = int(log_lines[start_idx+1])
     xyz_lines = log_lines[start_idx+1:start_idx+n_atoms+3]
-    fh = StringIO.StringIO(''.join(xyz_lines))
+    fh = io.StringIO(''.join(xyz_lines))
     bulk = read(fh, format='extxyz')
     return bulk
 
 def relax_atoms(atoms, tol=1e-3, method='lbfgs_precon', max_steps=1000, traj_file=None, **kwargs):
     import model
-    atoms.set_calculator(model.calculator)
+    atoms.calc = model.calculator
     if hasattr(model, 'Optimizer'):
         method = 'model_optimizer'
         opt = model.Optimizer(atoms)
@@ -47,7 +48,7 @@ def relax_atoms(atoms, tol=1e-3, method='lbfgs_precon', max_steps=1000, traj_fil
             from ase.optimize.precon.lbfgs import PreconLBFGS
             precon = None
             if method.endswith('precon'):
-                precon = Exp(3.0, recalc_mu=True)
+                precon = Exp(3.0, reinitialize=True)
             if method.startswith('lbfgs'):
                 opt = PreconLBFGS(atoms, precon=precon, **kwargs)
             else:
@@ -70,7 +71,7 @@ def relax_atoms(atoms, tol=1e-3, method='lbfgs_precon', max_steps=1000, traj_fil
 import symmetrize
 from ase.calculators.calculator import Calculator
 class SymmetrizedCalculator(Calculator):
-   implemented_properties = ['energy','forces','stress']
+   implemented_properties = ['energy','free_energy','forces','stress']
    def __init__(self, calc, atoms, *args, **kwargs):
       Calculator.__init__(self, *args, **kwargs)
       self.calc = calc
@@ -80,8 +81,9 @@ class SymmetrizedCalculator(Calculator):
         Calculator.calculate(self, atoms, properties, system_changes)
         if system_changes:
             self.results = {}
-        if 'energy' in properties and 'energy' not in self.results:
+        if ('energy' in properties or 'free_energy' in properties) and 'energy' not in self.results:
             self.results['energy'] = self.calc.get_potential_energy(atoms)
+            self.results['free_energy'] = self.results['energy']   # py3 port: ASE optimisers ask for it
         if 'forces' in properties and 'forces' not in self.results:
             raw_forces = self.calc.get_forces(atoms)
             self.results['forces'] = symmetrize.forces(atoms.get_cell(), atoms.get_reciprocal_cell().T, raw_forces, 
@@ -98,16 +100,21 @@ def relax_atoms_cell(atoms, tol=1e-3, stol=None, method='lbfgs_precon', max_step
                      hydrostatic_strain=False, constant_volume=False, precon_apply_positions=True,
                      precon_apply_cell=True, symmetrize = False, **kwargs):
     import model
-    print "relax_atoms_cell using method",method
+    print("relax_atoms_cell using method",method)
     if symmetrize:
-        atoms.set_calculator(SymmetrizedCalculator(model.calculator, atoms))
+        atoms.calc = SymmetrizedCalculator(model.calculator, atoms)
     else:
-        atoms.set_calculator(model.calculator)
+        atoms.calc = model.calculator
     ## print "relax_atoms_cell initial e ", atoms.get_potential_energy()
     ## print "relax_atoms_cell initial f ", atoms.get_forces()
     ## print "relax_atoms_cell initial s ", atoms.get_stress()
     if hasattr(model, 'Optimizer'):
         method = 'model_optimizer'
+    if method == 'cg_n':
+        # py3 port: quippy's Minim (cg_n) is gone from quippy-ase; the same constrained minimum
+        # (positions + cell, constant_volume / mask via UnitCellFilter, same tol) by L-BFGS
+        print("relax_atoms_cell: cg_n -> lbfgs (py3 port, no quippy Minim)")
+        method = 'lbfgs'
     if method != 'cg_n':
         atoms = UnitCellFilter(atoms, mask=mask,
                                hydrostatic_strain=hydrostatic_strain,
@@ -141,7 +148,7 @@ def relax_atoms_cell(atoms, tol=1e-3, stol=None, method='lbfgs_precon', max_step
             precon = None
             if method.endswith('precon'):
                 precon = Exp(3.0, apply_positions=precon_apply_positions,
-                             apply_cell=precon_apply_cell, recalc_mu=True)
+                             apply_cell=precon_apply_cell, reinitialize=True)
             if method.startswith('lbfgs'):
                 opt = PreconLBFGS(atoms, precon=precon, **kwargs)
             else:
@@ -214,15 +221,14 @@ def relax_atoms_cell(atoms, tol=1e-3, stol=None, method='lbfgs_precon', max_step
 #             at.info['Minim_Lattice_Fix'][3,1] = 1.0
 #     model.calculator.minim(at, method=method, convergence_tol=tol, max_steps=max_steps,
 #                            do_print=(traj is not None), do_lat=True, do_pos=True, print_cinoutput=traj)
-#     atoms.set_calculator(model.calculator)
+#     atoms.calc = model.calculator
 #     atoms.set_positions(at.get_positions())
 #     atoms.set_cell(at.get_cell())
 #     return atoms
 
 def evaluate(atoms, do_energy=True, do_forces=True, do_stress=True):
     import model
-    atoms.set_calculator(model.calculator)
-
+    atoms.calc = model.calculator
     energy = None
     if do_energy:
         energy = atoms.get_potential_energy()
@@ -239,7 +245,7 @@ def evaluate(atoms, do_energy=True, do_forces=True, do_stress=True):
                                 energy=energy,
                                 forces=forces,
                                 stress=stress)
-    atoms.set_calculator(spc)
+    atoms.calc = spc
     return atoms
 
 def phonons(model,bulk,supercell,dx,mesh=None,points=None,n_points=50):
@@ -259,7 +265,7 @@ def phonons(model,bulk,supercell,dx,mesh=None,points=None,n_points=50):
                        symbols=s.get_chemical_symbols(),
                        scaled_positions=s.get_scaled_positions(),
                        pbc=3*[True])
-        at.set_calculator(model.calculator)
+        at.calc = model.calculator
         sets_of_forces.append(at.get_forces())
 
     phonon.set_forces(sets_of_forces=sets_of_forces)
