@@ -19,6 +19,9 @@ import numpy as np
 #from quippy.cinoutput import CInOutput,OUTPUT
 #from quippy.atoms import Atoms
 
+
+from force_only_opt import armijo_kw, elastic_run_kw, make_optimizer  # noqa: E402  (SI_TESTS_OPTIMIZER)
+
 def read_bulk_reference(model_name, test_name):
     log_file = 'model-{0}-test-{1}.txt'.format(model_name, test_name)
     log_lines = open(os.path.join('..', log_file), 'r').readlines()
@@ -54,7 +57,7 @@ def relax_atoms(atoms, tol=1e-3, method='lbfgs_precon', max_steps=1000, traj_fil
             # py3 port: quippy's Minim is gone from quippy-ase; the same minimum by plain L-BFGS
             _minim_move_mask_to_constraints(atoms)
             from ase.optimize.precon.lbfgs import PreconLBFGS
-            opt = PreconLBFGS(atoms, precon=None, **kwargs)
+            opt = make_optimizer(atoms, precon=None, **kwargs)
         else:
             from ase.optimize.precon.precon import Exp
             from ase.optimize.precon.lbfgs import PreconLBFGS
@@ -62,7 +65,7 @@ def relax_atoms(atoms, tol=1e-3, method='lbfgs_precon', max_steps=1000, traj_fil
             if method.endswith('precon'):
                 precon = Exp(3.0, reinitialize=True)
             if method.startswith('lbfgs'):
-                opt = PreconLBFGS(atoms, precon=precon, **kwargs)
+                opt = make_optimizer(atoms, precon=precon, **kwargs)
             else:
                 opt = FIRE(atoms, **kwargs)
         if traj_file is not None and method != 'cg_n':
@@ -163,7 +166,7 @@ def relax_atoms_cell(atoms, tol=1e-3, stol=None, method='lbfgs_precon', max_step
                 precon = Exp(3.0, apply_positions=precon_apply_positions,
                              apply_cell=precon_apply_cell, reinitialize=True)
             if method.startswith('lbfgs'):
-                opt = PreconLBFGS(atoms, precon=precon, **kwargs)
+                opt = make_optimizer(atoms, precon=precon, **kwargs)
             else:
                 opt = FIRE(atoms, **kwargs)
         if traj_file is not None:

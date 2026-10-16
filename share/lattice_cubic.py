@@ -15,7 +15,7 @@ from ase.units import GPa
 import sys, ase.io
 
 # set of utility routines specific this this model/testing framework
-from utilities import relax_atoms_cell, evaluate
+from utilities import elastic_run_kw, make_optimizer, relax_atoms_cell, evaluate
 import matscipy.elasticity
 from ase.optimize.precon.precon import Exp
 from ase.optimize.precon.lbfgs import PreconLBFGS
@@ -36,8 +36,8 @@ def do_lattice(bulk, elastic=True):
        # reset calculator to non-symmetrized one (not optimal, but would otherwise need to have optimizer used by fit_elastic_constants to reset symmetry for each relaxation):w
        bulk.calc = model.calculator
        precon = Exp(3.0)
-       opt = lambda atoms, **kwargs: PreconLBFGS(atoms, precon=precon, **kwargs)
-       elastic_consts = matscipy.elasticity.fit_elastic_constants(bulk, symmetry='cubic', optimizer=opt)
+       opt = lambda atoms, **kwargs: make_optimizer(atoms, precon=precon, **kwargs)
+       elastic_consts = matscipy.elasticity.fit_elastic_constants(bulk, symmetry='cubic', optimizer=opt, **elastic_run_kw())
        c11 = elastic_consts[0][0,0]/GPa
        c12 = elastic_consts[0][0,1]/GPa
        c44 = elastic_consts[0][3,3]/GPa

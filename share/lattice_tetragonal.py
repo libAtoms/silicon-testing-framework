@@ -16,7 +16,7 @@ from ase.units import GPa
 import ase.io, sys, ase.constraints
 
 # set of utility routines specific this this model/testing framework
-from utilities import relax_atoms_cell, evaluate
+from utilities import elastic_run_kw, make_optimizer, relax_atoms_cell, evaluate
 import matscipy.elasticity
 
 from ase.optimize import FIRE
@@ -52,16 +52,16 @@ def do_lattice(bulk, use_precon=True, elastic=True, tol=1.0e-3):
    precon = None
    if use_precon:
       precon = Exp(3.0)
-   opt = lambda atoms, **kwargs: PreconLBFGS(atoms, precon=precon, **kwargs)
+   opt = lambda atoms, **kwargs: make_optimizer(atoms, precon=precon, **kwargs)
    if elastic:
        # reset calculator to non-symmetrized one (not optimal, but would otherwise need to have optimizer used by fit_elastic_constants to reset symmetry for each relaxation):w
        bulk.calc = model.calculator
        try:
-          elastic_consts = matscipy.elasticity.fit_elastic_constants(bulk, symmetry='tetragonal_high', optimizer=opt, logfile=sys.stdout)
+          elastic_consts = matscipy.elasticity.fit_elastic_constants(bulk, symmetry='tetragonal_high', optimizer=opt, **elastic_run_kw(), logfile=sys.stdout)
        except RuntimeError:
           # fallback on FIRE if we get a linesearch failure with LBFGS
           opt = FIRE
-          elastic_consts = matscipy.elasticity.fit_elastic_constants(bulk, symmetry='tetragonal_high', optimizer=opt, logfile=sys.stdout)
+          elastic_consts = matscipy.elasticity.fit_elastic_constants(bulk, symmetry='tetragonal_high', optimizer=opt, **elastic_run_kw(), logfile=sys.stdout)
 
        c11 = elastic_consts[0][0,0]/GPa
        c33 = elastic_consts[0][2,2]/GPa

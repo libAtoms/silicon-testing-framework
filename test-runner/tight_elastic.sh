@@ -1,0 +1,8 @@
+#!/bin/bash
+# Rerun bulk_diamond for every plotted model with the elastic fit's internal relaxation converged
+# (SI_TESTS_ELASTIC_FMAX=1e-3; the default 0.05 left relaxed-ion C44 0.4-0.9 tolerance low).
+# The fmax-0.05 results are kept in /storage/eng/essswb/projects/ace-jax/runs/fp32_step3/bulk_diamond_fmax0.05_backup.
+export SI_TESTS_ELASTIC_FMAX=1e-3
+cd ~/silicon-testing-framework/test-runner
+./run_pairs.sh 10 ACEE10_o3d10,ACEE10_o3d12,ACEE10_o3d8,ACEE10_o4d12,ACEE10_o4d14,ACEE10_o4d16,ACEE10_o4d20,ACE_o3d10,ACE_o3d12,ACE_o3d8,ACE_o4d12,ACE_o4d14,ACE_o4d16,ACE_o4d20,ACE_pshape_sb_fixed_E10_md10,ACE_pshape_sb_fixed_E10_md12,ACE_pshape_sb_fixed_E10_md14,ACE_pshape_sb_fixed_E10_md18,ACE_pshape_sb_fixed_md10,ACE_pshape_sb_fixed_md12,ACE_pshape_sb_fixed_md14,ACE_pshape_sb_fixed_md18,ACE_pshape_sb_lr200_md10,ACE_pshape_sb_lr200_md12,ACE_pshape_sb_lr200_md14,ACE_pshape_sb_lr200_md18,ACElr_o3d10,ACElr_o3d12,ACElr_o3d8,ACElr_o4d12,ACElr_o4d14,ACElr_o4d16,ACEwl_o4d12_wL1,ACEwl_o4d13_wL2,ACEwl_o4d14_wL1,ACEwl_o4d15_wL1.75,ACEwl_o4d15_wL2,ACEwl_o4d16_wL2.5,ACEwl_o4d17_wL1.75,ACEwl_o4d18_wL2,ACEwl_o4d19_wL2.5,ACEwl_o4d21_wL2,ACEwl_o4d22_wL2,ACEwl_o4d24_wL2,ACEwl_o5d14_wL2,ACEwl_o5d17_wL2,GAP18_py3,GAPE30_s1000,GAPE30_s3000,GAPE30_s9000,GAP_s1000,GAP_s3000,GAP_s9000,GAPnoglue_s1000,GAPnoglue_s3000,GAPnoglue_s9000,PACE_f100,PACE_f1040,PACE_f1352,PACE_f1758,PACE_f200,PACE_f2285,PACE_f2971,PACE_f3200,PACE_f400,PACE_f50,PACE_f800 bulk_diamond
+SI_PY=/storage/eng/essswb/venvs/ac-mace/bin/python ./run_pairs.sh 4 MACE_c16L0,MACE_c16L0n1,MACE_c16L1,MACE_c32L0,MACE_c32L0n1,MACE_c32L1,MACE_c64L1,MACE_c8L0 bulk_diamond
